@@ -3,8 +3,8 @@ package com.a2.canteen;
 /** Version and update channel. build.sh reads these two constants. */
 public final class BuildInfo {
 
-    public static final String VERSION_NAME = "1.2.0";
-    public static final int VERSION_CODE = 3;
+    public static final String VERSION_NAME = "1.3.0";
+    public static final int VERSION_CODE = 4;
 
     /** GitHub repo the updater checks. */
     public static final String REPO = "mohamed8omara/canteen-app";

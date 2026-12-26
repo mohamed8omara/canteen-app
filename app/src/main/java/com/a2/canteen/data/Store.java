@@ -52,6 +52,20 @@ public final class Store {
         this.helper = new Db(context.getApplicationContext());
     }
 
+    /** مسار ملف القاعدة، للنسخ الاحتياطي. */
+    public String dbPath() {
+        return helper.getReadableDatabase().getPath();
+    }
+
+    /** يفضّي ال-WAL قبل نسخ الملف عشان النسخة تبقى كاملة. */
+    public void checkpoint() {
+        try {
+            android.database.Cursor c = db().rawQuery("PRAGMA wal_checkpoint(FULL)", null);
+            if (c != null) c.close();
+        } catch (Exception ignored) {
+        }
+    }
+
     private SQLiteDatabase db() {
         return helper.getWritableDatabase();
     }

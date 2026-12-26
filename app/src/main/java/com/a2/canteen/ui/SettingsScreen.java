@@ -71,6 +71,26 @@ public final class SettingsScreen extends Screen {
         });
         body.addView(font);
 
+        LinearLayout backup = Ui.card(act);
+        LinearLayout brow = Ui.row(act);
+        LinearLayout bcol = Ui.col(act);
+        bcol.addView(Ui.t(act, "نسخة احتياطية", 13, R.color.ink, true));
+        bcol.addView(Ui.t(act, "بتحفظ " + com.a2.canteen.data.Backup.FILE_NAME
+                + " في التنزيلات — للتطبيق الجديد", 10.5f, R.color.faint, false));
+        Ui.weighted(brow, bcol, 1f);
+        brow.addView(Ui.pill(act, "احفظ", false));
+        backup.addView(brow);
+        backup.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String path = com.a2.canteen.data.Backup.exportToDownloads(act, store);
+                android.widget.Toast.makeText(act,
+                        path == null ? "النسخة ما اتحفظتش — جرّب تاني" : "اتحفظت في " + path,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        body.addView(backup);
+
         LinearLayout update = Ui.card(act);
         LinearLayout urow = Ui.row(act);
         LinearLayout ucol = Ui.col(act);
