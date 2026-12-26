@@ -91,7 +91,7 @@ public final class MainActivity extends Activity {
 
         appBar = Ui.row(this);
         appBar.setBackgroundColor(Ui.color(this, R.color.primary));
-        appBar.setPadding(Ui.dp(this, 6), statusBarHeight() + Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4));
+        appBar.setPadding(Ui.dp(this, 6), Ui.dp(this, 4), Ui.dp(this, 6), Ui.dp(this, 4));
 
         content = new FrameLayout(this);
         content.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -301,6 +301,33 @@ public final class MainActivity extends Activity {
         View bar = screen.bottomBar();
         bottomBox.setVisibility(bar == null ? View.GONE : View.VISIBLE);
         if (bar != null) bottomBox.addView(bar);
+
+        fillWidth(root);
+    }
+
+    /**
+     * كل عنصر جوه LinearLayout رأسي وعرضه WRAP_CONTENT بياخد عرض الشاشة.
+     * من غير كده الصفوف بتتزنق على جنب والنص بيتقطع حرف حرف.
+     */
+    private void fillWidth(View v) {
+        if (!(v instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) v;
+        boolean vertical = group instanceof LinearLayout
+                && ((LinearLayout) group).getOrientation() == LinearLayout.VERTICAL;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (vertical) {
+                ViewGroup.LayoutParams lp = child.getLayoutParams();
+                if (lp instanceof LinearLayout.LayoutParams) {
+                    LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+                    if (llp.weight == 0f && llp.width == ViewGroup.LayoutParams.WRAP_CONTENT) {
+                        llp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                        child.setLayoutParams(llp);
+                    }
+                }
+            }
+            fillWidth(child);
+        }
     }
 
     private void buildAppBar(final Screen screen) {
