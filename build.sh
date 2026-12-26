@@ -30,6 +30,7 @@ if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ]; then
 fi
 echo "building $VERSION_NAME ($VERSION_CODE)"
 
+mkdir -p "$ROOT/app/src/main/assets"
 rm -rf "$OUT"
 mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 
