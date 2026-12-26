@@ -1,8 +1,11 @@
 package com.a2.alkanten.ui;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.a2.alkanten.MainActivity;
 import com.a2.alkanten.R;
@@ -14,7 +17,10 @@ import com.a2.alkanten.core.Voucher;
 
 import java.util.List;
 
-/** البونات: سحب نقدي بغرض واسم شخص وصورة. */
+/**
+ * البونات: سحب نقدي بغرض واسم شخص وصورة.
+ * الصورة شرط قبل الصرف — مفيش بون بيتسجل من غير صورة.
+ */
 public final class VouchersScreen extends Screen {
 
     public VouchersScreen(MainActivity act) {
@@ -47,8 +53,13 @@ public final class VouchersScreen extends Screen {
                 add(act);
             }
         });
-        Ui.margin(addButton, 0, 0, 0, 12);
+        Ui.margin(addButton, 0, 0, 0, 6);
         body.addView(addButton);
+
+        TextView hint = Ui.t(act, "البون لازم يتصوّر قبل ما الفلوس تخرج من الخزنة.", 11, R.color.muted, false);
+        hint.setGravity(android.view.Gravity.CENTER);
+        Ui.margin(hint, 0, 0, 0, 12);
+        body.addView(hint);
 
         List<Voucher> list = store.vouchersBetween(0, Long.MAX_VALUE / 4);
         if (list.isEmpty()) {
@@ -76,11 +87,12 @@ public final class VouchersScreen extends Screen {
         return body;
     }
 
+    /** البيانات → طريقة الصرف → تصوير البون → وبعدها بس يتسجل الخروج. */
     public static void add(final MainActivity act) {
         final EditText amount = Dialogs.number(act, "مبلغ البون", "");
         final EditText purpose = Dialogs.textField(act, "الغرض من السحب", "");
         final EditText person = Dialogs.textField(act, "اسم الشخص المستلم", "");
-        Dialogs.form(act, "بون سحب", new View[]{amount, purpose, person}, "حفظ", new Dialogs.OnYes() {
+        Dialogs.form(act, "بون سحب", new View[]{amount, purpose, person}, "التالي", new Dialogs.OnYes() {
             @Override
             public void onYes() {
                 final Long value = Money.parse(amount.getText().toString());
@@ -90,22 +102,74 @@ public final class VouchersScreen extends Screen {
                 }
                 final String p = purpose.getText().toString().trim();
                 final String who = person.getText().toString().trim();
+                if (who.isEmpty()) {
+                    act.toast("اكتب اسم اللي هياخد البون");
+                    return;
+                }
                 Dialogs.method(act, "البون خرج إزاي؟", new Dialogs.OnMethod() {
                     @Override
                     public void onMethod(String method) {
-                        final long id = act.store.recordVoucher(value, p, who, method);
-                        act.toast("اتسجل بون " + Money.withCurrency(value));
-                        act.addPhotoFromCamera(new MainActivity.PhotoResult() {
-                            @Override
-                            public void onPhoto(String path) {
-                                act.store.addVoucherImage(id, path);
-                                act.render();
-                            }
-                        });
-                        act.render();
+                        shoot(act, value, p, who, method);
                     }
                 });
             }
         });
+    }
+
+    private static void shoot(final MainActivity act, final long value, final String purpose,
+                              final String person, final String method) {
+        act.addPhotoFromCamera(new MainActivity.PhotoResult() {
+            @Override
+            public void onPhoto(String path) {
+                if (path == null) {
+                    askAgain(act, value, purpose, person, method);
+                    return;
+                }
+                save(act, value, purpose, person, method, path);
+            }
+        });
+    }
+
+    private static void shootGallery(final MainActivity act, final long value, final String purpose,
+                                     final String person, final String method) {
+        act.addPhotoFromGallery(new MainActivity.PhotoResult() {
+            @Override
+            public void onPhoto(String path) {
+                if (path == null) {
+                    askAgain(act, value, purpose, person, method);
+                    return;
+                }
+                save(act, value, purpose, person, method, path);
+            }
+        });
+    }
+
+    private static void save(MainActivity act, long value, String purpose, String person,
+                             String method, String path) {
+        long id = act.store.recordVoucher(value, purpose, person, method);
+        act.store.addVoucherImage(id, path);
+        act.toast("اتسجل بون " + Money.withCurrency(value));
+        act.render();
+    }
+
+    private static void askAgain(final MainActivity act, final long value, final String purpose,
+                                 final String person, final String method) {
+        new AlertDialog.Builder(act)
+                .setTitle("لازم تصوّر البون")
+                .setMessage("الصورة شرط قبل الصرف. مفيش صورة = مفيش بون ومفيش خروج فلوس من الخزنة.")
+                .setPositiveButton("صوّر دلوقتي", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        shoot(act, value, purpose, person, method);
+                    }
+                })
+                .setNeutralButton("من المعرض", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        shootGallery(act, value, purpose, person, method);
+                    }
+                })
+                .setNegativeButton("إلغاء البون", null)
+                .show();
     }
 }

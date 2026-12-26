@@ -141,7 +141,8 @@ public final class SaleScreen extends Screen {
         mid.addView(stock);
         Ui.weighted(row, mid, 1f);
 
-        row.addView(stepper(item));
+        row.addView(stepper(item), new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         card.addView(row);
         card.setOnClickListener(new View.OnClickListener() {
             @Override

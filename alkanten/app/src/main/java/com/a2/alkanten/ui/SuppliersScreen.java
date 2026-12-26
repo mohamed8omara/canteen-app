@@ -316,7 +316,7 @@ public final class SuppliersScreen extends Screen {
                 act.addPhotoFromCamera(new MainActivity.PhotoResult() {
                     @Override
                     public void onPhoto(String path) {
-                        act.purchasePhotoDraft.add(path);
+                        if (path != null) act.purchasePhotoDraft.add(path);
                         refresh();
                     }
                 });
@@ -328,7 +328,7 @@ public final class SuppliersScreen extends Screen {
                 act.addPhotoFromGallery(new MainActivity.PhotoResult() {
                     @Override
                     public void onPhoto(String path) {
-                        act.purchasePhotoDraft.add(path);
+                        if (path != null) act.purchasePhotoDraft.add(path);
                         refresh();
                     }
                 });
@@ -498,6 +498,11 @@ public final class SuppliersScreen extends Screen {
             act.toast("الفاتورة من غير بنود");
             return;
         }
+        if (com.a2.alkanten.core.MoneyRules.PHOTO_REQUIRED && act.purchasePhotoDraft.isEmpty()) {
+            Dialogs.alert(act, "صورة الفاتورة مطلوبة",
+                    "صوّر الفاتورة الأول (أو اختارها من المعرض)، وبعدها احفظ.");
+            return;
+        }
         long total = draftTotal();
         long paid = act.purchasePaid < 0 ? total : Math.min(act.purchasePaid, total);
         long at = act.purchaseDate == 0 ? System.currentTimeMillis() : act.purchaseDate;
@@ -517,7 +522,7 @@ public final class SuppliersScreen extends Screen {
 
     private long number(String text, long def) {
         try {
-            return Long.parseLong(text.trim());
+            return Long.parseLong(ArabicText.toLatinDigits(text).trim());
         } catch (Exception e) {
             return def;
         }

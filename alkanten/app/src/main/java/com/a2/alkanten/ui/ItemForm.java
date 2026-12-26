@@ -59,7 +59,7 @@ public final class ItemForm {
 
     private static long parseInt(String text) {
         try {
-            return Long.parseLong(text.trim());
+            return Long.parseLong(com.a2.alkanten.core.ArabicText.toLatinDigits(text).trim());
         } catch (Exception e) {
             return 0;
         }

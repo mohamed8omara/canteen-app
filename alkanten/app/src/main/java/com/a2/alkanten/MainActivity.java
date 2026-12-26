@@ -262,11 +262,12 @@ public final class MainActivity extends Activity {
     private void deliverPhoto(String path) {
         PhotoResult callback = pendingPhoto;
         pendingPhoto = null;
-        if (path == null) {
+        if (callback != null) {
+            // null يعني المستخدم لغى التصوير — الشاشة اللي طلبت الصورة تقرر.
+            callback.onPhoto(path);
+        } else if (path == null) {
             Toast.makeText(this, "الصورة ما اتحفظتش", Toast.LENGTH_SHORT).show();
-            return;
         }
-        if (callback != null) callback.onPhoto(path);
         render();
     }
 
