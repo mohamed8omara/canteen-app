@@ -86,7 +86,7 @@ public final class PdfExport {
         doc.heading("كشف حساب", "عميل");
         doc.title(name);
         if (!phone.isEmpty()) doc.subtitle(ArabicText.toLatinDigits(phone));
-        doc.subtitle("الفترة: " + periodLabel + "  |  " + ArabicDate.dayMonthYear(from, null)
+        doc.subtitle("الفترة: " + periodLabel + "  -  " + ArabicDate.dayMonthYear(from, null)
                 + " - " + ArabicDate.dayMonthYear(Math.min(to, System.currentTimeMillis()), null));
 
         doc.summary(new String[][]{
@@ -137,7 +137,7 @@ public final class PdfExport {
         Doc doc = new Doc(c);
         doc.heading("كشف حساب", "مورد");
         doc.title(name);
-        doc.subtitle("الفترة: " + periodLabel + "  |  " + ArabicDate.dayMonthYear(from, null)
+        doc.subtitle("الفترة: " + periodLabel + "  -  " + ArabicDate.dayMonthYear(from, null)
                 + " - " + ArabicDate.dayMonthYear(Math.min(to, System.currentTimeMillis()), null));
         doc.summary(new String[][]{
                 {"إجمالي الفواتير في الفترة", Money.withCurrency(invoices)},
@@ -283,7 +283,7 @@ public final class PdfExport {
             pageNo++;
             y = M;
             if (!firstPage) {
-                text("الكانتين | AL KANTEN", 9, MUTED, false, PW - M, y + 4, Paint.Align.RIGHT);
+                text("الكانتين AL KANTEN", 9, MUTED, false, PW - M, y + 4, Paint.Align.RIGHT);
                 y += 16;
                 hline();
             }
@@ -313,8 +313,8 @@ public final class PdfExport {
             fill.setColor(PRIMARY);
             canvas.drawRect(0, 0, PW, 74, fill);
 
-            text("الكانتين | AL KANTEN", 13, Color.WHITE, true, PW - M, 32, Paint.Align.RIGHT);
-            text(kind + " | " + title, 15, Color.WHITE, true, PW - M, 56, Paint.Align.RIGHT);
+            text("الكانتين AL KANTEN", 13, Color.WHITE, true, PW - M, 32, Paint.Align.RIGHT);
+            text(kind + " - " + title, 15, Color.WHITE, true, PW - M, 56, Paint.Align.RIGHT);
             text("تاريخ الطباعة " + ArabicDate.dayMonthYear(System.currentTimeMillis(), null),
                     9, 0xCCFFFFFF, false, M, 56, Paint.Align.LEFT);
             y = 96;
