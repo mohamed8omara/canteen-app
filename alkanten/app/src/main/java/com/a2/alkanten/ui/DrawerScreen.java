@@ -59,7 +59,7 @@ public final class DrawerScreen extends Screen {
         actions.addView(Ui.gap(act, 8));
         actions.addView(smallAction("إقفال اليوم", IconView.Kind.CHECK, new Runnable() {
             public void run() {
-                act.open(new ClosingScreen(act));
+                act.push(new ClosingScreen(act));
             }
         }), weight());
         Ui.margin(actions, 0, 0, 0, 14);

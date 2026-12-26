@@ -84,7 +84,7 @@ public final class CustomerScreen extends Screen {
             public void onClick(View v) {
                 act.saleCustomerId = cu.id;
                 act.saleCustomerName = cu.name;
-                act.open(new SaleScreen(act));
+                act.push(new SaleScreen(act));
             }
         });
         Ui.weighted(actions, pay, 1f);

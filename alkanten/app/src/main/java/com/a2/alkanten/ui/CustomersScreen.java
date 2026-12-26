@@ -38,7 +38,7 @@ public final class CustomersScreen extends Screen {
 
     @Override
     public void onRightIcon() {
-        act.open(new ReportsScreen(act));
+        act.push(new ReportsScreen(act));
     }
 
     @Override

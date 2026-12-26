@@ -63,14 +63,14 @@ public final class SuppliersScreen extends Screen {
         suppliers.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                act.open(new SuppliersScreen(act, 0));
+                act.replace(new SuppliersScreen(act, 0));
             }
         });
         TextView purchases = tabLabel("مشتريات", tab == 1);
         purchases.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                act.open(new SuppliersScreen(act, 1));
+                act.replace(new SuppliersScreen(act, 1));
             }
         });
         Ui.weighted(box, suppliers, 1f);

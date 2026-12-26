@@ -159,7 +159,7 @@ public final class ClosingScreen extends Screen {
             report.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    act.open(new ReportsScreen(act));
+                    act.push(new ReportsScreen(act));
                 }
             });
             Ui.weighted(bar, report, 1f);

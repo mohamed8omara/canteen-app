@@ -150,7 +150,7 @@ public final class ReportsScreen extends Screen {
         v.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                act.open(new ReportsScreen(act, which));
+                act.replace(new ReportsScreen(act, which));
             }
         });
         return v;

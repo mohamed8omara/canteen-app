@@ -87,51 +87,51 @@ public final class HomeScreen extends Screen {
         body.addView(tiles("بيع", "العملاء", "الأصناف",
                 new Tile(IconView.Kind.CART, new Runnable() {
                     public void run() {
-                        act.open(new SaleScreen(act));
+                        act.push(new SaleScreen(act));
                     }
                 }),
                 new Tile(IconView.Kind.PEOPLE, new Runnable() {
                     public void run() {
-                        act.open(new CustomersScreen(act));
+                        act.push(new CustomersScreen(act));
                     }
                 }),
                 new Tile(IconView.Kind.BOX, new Runnable() {
                     public void run() {
-                        act.open(new ItemsScreen(act));
+                        act.push(new ItemsScreen(act));
                     }
                 })));
 
         body.addView(tiles("الموردين", "المشتريات", "الخزنة",
                 new Tile(IconView.Kind.TRUCK, new Runnable() {
                     public void run() {
-                        act.open(new SuppliersScreen(act, 0));
+                        act.push(new SuppliersScreen(act, 0));
                     }
                 }),
                 new Tile(IconView.Kind.CLIPBOARD, new Runnable() {
                     public void run() {
-                        act.open(new SuppliersScreen(act, 1));
+                        act.push(new SuppliersScreen(act, 1));
                     }
                 }),
                 new Tile(IconView.Kind.SAFE, new Runnable() {
                     public void run() {
-                        act.open(new DrawerScreen(act));
+                        act.push(new DrawerScreen(act));
                     }
                 })));
 
         body.addView(tiles("المصروفات", "البونات", "التقارير",
                 new Tile(IconView.Kind.COINS, new Runnable() {
                     public void run() {
-                        act.open(new ExpensesScreen(act));
+                        act.push(new ExpensesScreen(act));
                     }
                 }),
                 new Tile(IconView.Kind.RECEIPT, new Runnable() {
                     public void run() {
-                        act.open(new VouchersScreen(act));
+                        act.push(new VouchersScreen(act));
                     }
                 }),
                 new Tile(IconView.Kind.CHART, new Runnable() {
                     public void run() {
-                        act.open(new ReportsScreen(act));
+                        act.push(new ReportsScreen(act));
                     }
                 })));
 

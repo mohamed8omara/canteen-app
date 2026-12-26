@@ -59,6 +59,7 @@ public final class MainActivity extends Activity {
     private LinearLayout bottomBox;
 
     private final Deque<Screen> stack = new ArrayDeque<>();
+    private long lastBackPress = 0;
 
     public interface PhotoResult {
         void onPhoto(String path);
@@ -125,15 +126,22 @@ public final class MainActivity extends Activity {
         render();
     }
 
+    /** يرجع شاشة لورا. لو إحنا في الرئيسية مبيعملش حاجة. */
     public void pop() {
         if (stack.size() > 1) {
             stack.pop();
             render();
-        } else {
-            finish();
         }
     }
 
+    /** يستبدل الشاشة الحالية من غير ما يزوّد في الاستاك (تبويبات جوه نفس الشاشة). */
+    public void replace(Screen screen) {
+        if (!stack.isEmpty()) stack.pop();
+        stack.push(screen);
+        render();
+    }
+
+    /** أول رجوع من الرئيسية بينبّه، والتاني بيقفل. */
     @Override
     public void onBackPressed() {
         if (stack.size() > 1) {
@@ -141,7 +149,13 @@ public final class MainActivity extends Activity {
             render();
             return;
         }
-        super.onBackPressed();
+        long now = System.currentTimeMillis();
+        if (now - lastBackPress < 2000) {
+            super.onBackPressed();
+            return;
+        }
+        lastBackPress = now;
+        toast("دوس رجوع تاني عشان تقفل التطبيق");
     }
 
     public void toast(String text) {
