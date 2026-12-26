@@ -22,4 +22,5 @@
     <color name="field">#F2F5FA</color>
     <color name="dark">#0F172A</color>
     <color name="white">#FFFFFF</color>
+    <color name="ic_launcher_background">#0B4BB0</color>
 </resources>
