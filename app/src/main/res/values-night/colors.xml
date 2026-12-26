@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#101413</color>
+    <color name="surface">#1A201E</color>
+    <color name="green">#4FBF8B</color>
+    <color name="green_soft">#1F332B</color>
+    <color name="gold">#D9A44F</color>
+    <color name="gold_soft">#33281A</color>
+    <color name="red">#E0705F</color>
+    <color name="ink">#EDF2EE</color>
+    <color name="muted">#9AA69F</color>
+    <color name="faint">#7C8983</color>
+    <color name="field">#232B28</color>
+    <color name="dark">#0B0F0D</color>
+    <color name="dark_text">#EDF2EE</color>
+    <color name="line">#2A322F</color>
+</resources>

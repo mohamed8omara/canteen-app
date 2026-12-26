@@ -1,30 +1,35 @@
 package com.a2.canteen.core;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * A recorded sale. The item name and unit price are copied here on purpose:
- * reports must keep showing what was actually sold even if the item is later
- * renamed, re-priced or deleted.
+ * One trip to the counter. customerId == 0 means a cash sale; otherwise the
+ * total goes on that customer's tab for the cycle.
  */
 public final class Sale {
     public long id;
-    public long itemId;
-    public String itemName;
-    public int qty;
-    public long unitPrice;
-    public long total;
+    public long customerId;
+    public String customerName;
     public long at;
+    public long total;
+    public final List<SaleLine> lines = new ArrayList<>();
 
-    public Sale(long id, long itemId, String itemName, int qty, long unitPrice, long total, long at) {
+    public Sale(long id, long customerId, String customerName, long at, long total) {
         this.id = id;
-        this.itemId = itemId;
-        this.itemName = itemName;
-        this.qty = qty;
-        this.unitPrice = unitPrice;
-        this.total = total;
+        this.customerId = customerId;
+        this.customerName = customerName == null ? "" : customerName;
         this.at = at;
+        this.total = total;
     }
 
-    public static long totalFor(int qty, long unitPrice) {
-        return Math.max(0, qty) * Math.max(0, unitPrice);
+    public boolean isCredit() {
+        return customerId != 0L;
+    }
+
+    public int units() {
+        int n = 0;
+        for (SaleLine l : lines) n += l.qty;
+        return n;
     }
 }
