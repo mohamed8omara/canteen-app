@@ -1,9 +1,13 @@
 package com.a2.alkanten.ui;
 
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.net.Uri;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.a2.alkanten.BuildInfo;
 import com.a2.alkanten.MainActivity;
@@ -219,16 +223,7 @@ public final class SettingsScreen extends Screen {
     private void doImportOld() {
         final Uri auto = OldImport.findDownloadsUri(act);
         if (auto != null) {
-            Dialogs.confirm(act, "نسخة الكانتين القديم",
-                    "لقيت نسخة الكانتين القديم في التنزيلات. أستورد منها؟",
-                    new Dialogs.OnYes() {
-                        @Override
-                        public void onYes() {
-                            String result = OldImport.importFromUri(act, store, auto);
-                            Dialogs.alert(act, "الاستيراد", result);
-                            act.render();
-                        }
-                    });
+            askPaidThenImport(auto, "لقيت نسخة الكانتين القديم في التنزيلات.");
             return;
         }
         Dialogs.alert(act, "استيراد بيانات الكانتين القديم",
@@ -238,10 +233,43 @@ public final class SettingsScreen extends Screen {
         act.openFile("*/*", new MainActivity.FileResult() {
             @Override
             public void onFile(Uri uri) {
-                String result = OldImport.importFromUri(act, store, uri);
-                Dialogs.alert(act, "الاستيراد", result);
-                act.render();
+                askPaidThenImport(uri, "هيتم استيراد الملف اللي اخترته.");
             }
         });
+    }
+
+    /** قبل الاستيراد: الفواتير القديمة مدفوعة ولا لسه عليها؟ */
+    private void askPaidThenImport(final Uri uri, String message) {
+        final CheckBox paid = new CheckBox(act);
+        paid.setText("الفواتير القديمة مدفوعة");
+        paid.setTextColor(Ui.color(act, R.color.ink));
+        paid.setChecked(true);
+
+        TextView hint = Ui.t(act,
+                "لو العلامة موجودة: مستحق الموردين يبدأ من صفر، وفلوس الفواتير القديمة بتتحسب خارجة من الخزنة وقتها.\n"
+                        + "لو محمد لسه عليه فلوس لموردين من فواتير قديمة، يشيل العلامة عشان المستحق يبان.",
+                11.5f, R.color.muted, false);
+
+        LinearLayout box = Ui.col(act);
+        box.setPadding(Ui.dp(act, 18), Ui.dp(act, 6), Ui.dp(act, 18), Ui.dp(act, 6));
+        TextView msg = Ui.t(act, message, 12.5f, R.color.ink, false);
+        msg.setPadding(0, 0, 0, Ui.dp(act, 6));
+        box.addView(msg);
+        box.addView(paid);
+        box.addView(hint);
+
+        new AlertDialog.Builder(act)
+                .setTitle("استيراد بيانات القديم")
+                .setView(box)
+                .setPositiveButton("استورد", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int w) {
+                        String result = OldImport.importFromUri(act, store, uri, paid.isChecked());
+                        Dialogs.alert(act, "الاستيراد", result);
+                        act.render();
+                    }
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 }

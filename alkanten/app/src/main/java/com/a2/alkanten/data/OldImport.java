@@ -74,6 +74,10 @@ public final class OldImport {
     }
 
     public static String importFromUri(Context ctx, Store store, Uri uri) {
+        return importFromUri(ctx, store, uri, true);
+    }
+
+    public static String importFromUri(Context ctx, Store store, Uri uri, boolean oldInvoicesPaid) {
         try {
             File tmp = new File(ctx.getCacheDir(), "old_canteen.db");
             InputStream in = ctx.getContentResolver().openInputStream(uri);
@@ -84,13 +88,21 @@ public final class OldImport {
             while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
             in.close();
             out.close();
-            return importFromFile(store, tmp);
+            return importFromFile(store, tmp, oldInvoicesPaid);
         } catch (Exception e) {
             return "مش قادر أقرا الملف: " + e.getMessage();
         }
     }
 
     public static String importFromFile(Store store, File file) {
+        return importFromFile(store, file, true);
+    }
+
+    /**
+     * oldInvoicesPaid = الفواتير القديمة مدفوعة: مستحق الموردين يبدأ صفر،
+     * وفلوس الفواتير بتتحسب خارجة من الخزنة وقتها (زي ما حصل فعلاً).
+     */
+    public static String importFromFile(Store store, File file, boolean oldInvoicesPaid) {
         SQLiteDatabase old = null;
         try {
             old = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null,
@@ -203,8 +215,9 @@ public final class OldImport {
                     v.put("supplier_id", mapped == null ? 0 : mapped);
                     v.put("supplier_name", text(c, 2));
                     v.put("at", c.getLong(3));
-                    v.put("total", c.getLong(4));
-                    v.put("paid", 0);
+                    long pTotal = c.getLong(4);
+                    v.put("total", pTotal);
+                    v.put("paid", oldInvoicesPaid ? pTotal : 0);
                     v.put("method", "cash");
                     v.put("invoice_no", "");
                     long id = d.insert("purchases", null, v);
