@@ -38,7 +38,7 @@ import java.security.MessageDigest;
 /** Checks GitHub for a newer release, downloads it, and hands it to the installer. */
 public final class Updater {
 
-    private static final String API = "https://api.github.com/repos/" + BuildInfo.REPO + "/releases/latest";
+    private static final String API = "https://api.github.com/repos/" + BuildInfo.REPO + "/releases?per_page=20";
     private static final long DAY = 24L * 60 * 60 * 1000;
 
     private Updater() {}
@@ -101,7 +101,7 @@ public final class Updater {
             int n;
             while ((n = in.read(buf)) > 0) sb.append(new String(buf, 0, n, "UTF-8"));
             in.close();
-            return ReleaseJson.parse(sb.toString());
+            return ReleaseJson.parseList(sb.toString(), "alkanten-");
         } finally {
             c.disconnect();
         }

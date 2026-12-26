@@ -96,4 +96,25 @@ public final class ReleaseJson {
         }
         return sb.toString();
     }
+
+    /**
+     * يقرا قائمة الريلز (أحدث الأول) ويرجّع أول واحد فيه ملف APK اسمه
+     * بيبدأ بالبادئة المطلوبة — عشان التطبيق ما ياخدش نسخة التطبيق القديم
+     * اللي في نفس الريبو.
+     */
+    public static Release parseList(String json, String assetPrefix) {
+        if (json == null) return null;
+        int from = 0;
+        while (true) {
+            int tag = json.indexOf("\"tag_name\"", from);
+            if (tag < 0) return null;
+            int next = json.indexOf("\"tag_name\"", tag + 10);
+            String slice = next < 0 ? json.substring(tag) : json.substring(tag, next);
+            if (assetPrefix == null || slice.contains("/" + assetPrefix)) {
+                Release r = parse(slice);
+                if (r != null && r.hasApk()) return r;
+            }
+            from = tag + 10;
+        }
+    }
 }
