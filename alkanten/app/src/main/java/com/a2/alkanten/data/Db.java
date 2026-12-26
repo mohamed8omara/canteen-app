@@ -8,7 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public final class Db extends SQLiteOpenHelper {
 
     public static final String NAME = "alkanten.db";
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     public Db(Context context) {
         super(context, NAME, null, VERSION);
@@ -125,6 +125,9 @@ public final class Db extends SQLiteOpenHelper {
 
         db.execSQL("CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)");
 
+        // رصيد افتتاحي: بيستخدم عند استيراد بيانات القديم عشان الدرج ما يبدأش سالب.
+        createOpening(db);
+
         db.execSQL("CREATE TABLE purchase_images(" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                 "purchase_id INTEGER NOT NULL," +
@@ -154,6 +157,16 @@ public final class Db extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        // أول نسخة بالشكل ده.
+        // 2: جدول الرصيد الافتتاحي (بيتحتاج عند استيراد بيانات القديم).
+        createOpening(db);
+    }
+
+    private void createOpening(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS opening(" +
+                "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                "at INTEGER NOT NULL," +
+                "amount INTEGER NOT NULL," +
+                "method TEXT NOT NULL DEFAULT 'cash'," +
+                "note TEXT NOT NULL DEFAULT '')");
     }
 }

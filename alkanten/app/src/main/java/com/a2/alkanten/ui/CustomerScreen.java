@@ -151,9 +151,10 @@ public final class CustomerScreen extends Screen {
 
     private void collect(final Customer cu) {
         final long balance = store.customerBalance(cu.id);
-        final android.widget.EditText amount = Dialogs.number(act, "المبلغ المدفوع",
+        final android.widget.EditText amount = Dialogs.number(act, "مثال: 100",
                 balance > 0 ? Money.format(balance) : "");
-        Dialogs.formValid(act, "تحصيل من " + cu.name, new View[]{amount}, "تحصيل", new Dialogs.Submit() {
+        Dialogs.formValid(act, "تحصيل من " + cu.name,
+                new View[]{Dialogs.labelled(act, "المبلغ المدفوع", amount)}, "تحصيل", new Dialogs.Submit() {
             @Override
             public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());

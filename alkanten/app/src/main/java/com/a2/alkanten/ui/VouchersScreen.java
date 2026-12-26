@@ -96,10 +96,14 @@ public final class VouchersScreen extends Screen {
 
     /** البيانات → طريقة الصرف → تصوير البون → وبعدها بس يتسجل الخروج. */
     public static void add(final MainActivity act) {
-        final EditText amount = Dialogs.number(act, "مبلغ البون", "");
-        final EditText purpose = Dialogs.textField(act, "الغرض من السحب", "");
-        final EditText person = Dialogs.textField(act, "اسم الشخص المستلم", "");
-        Dialogs.formValid(act, "بون سحب", new View[]{amount, purpose, person}, "التالي", new Dialogs.Submit() {
+        final EditText amount = Dialogs.number(act, "مثال: 200", "");
+        final EditText purpose = Dialogs.textField(act, "مثال: سلفة", "");
+        final EditText person = Dialogs.textField(act, "مثال: محمود", "");
+        Dialogs.formValid(act, "بون سحب",
+                new View[]{Dialogs.labelled(act, "مبلغ البون", amount),
+                        Dialogs.labelled(act, "الغرض من السحب", purpose),
+                        Dialogs.labelled(act, "اسم الشخص المستلم", person)},
+                "التالي", new Dialogs.Submit() {
             @Override
             public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());

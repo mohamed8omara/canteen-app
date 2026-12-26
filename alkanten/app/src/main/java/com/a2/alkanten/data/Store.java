@@ -61,7 +61,8 @@ public final class Store {
             "UNION ALL SELECT at, method, 'شراء', COALESCE(NULLIF(supplier_name,''),'مورد'), -paid FROM purchases WHERE paid>0 " +
             "UNION ALL SELECT sp.at, sp.method, 'سداد مورد', COALESCE(NULLIF(s.name,''),'مورد'), -sp.amount FROM supplier_payments sp LEFT JOIN suppliers s ON s.id=sp.supplier_id " +
             "UNION ALL SELECT at, method, 'مصروف', note, -amount FROM expenses " +
-            "UNION ALL SELECT at, method, 'بون', purpose, -amount FROM vouchers";
+            "UNION ALL SELECT at, method, 'بون', purpose, -amount FROM vouchers " +
+            "UNION ALL SELECT at, method, 'رصيد افتتاحي', note, amount FROM opening";
 
     private final Db helper;
 
@@ -717,6 +718,17 @@ public final class Store {
     }
 
     // ----------------------------------------------------------------- accounts
+
+    /** رصيد افتتاحي بيدخل الخزنة/المحفظة (بيتسجل عند استيراد بيانات القديم). */
+    public long recordOpening(long amount, String method, String note) {
+        if (amount == 0) return 0;
+        ContentValues v = new ContentValues();
+        v.put("at", System.currentTimeMillis());
+        v.put("amount", amount);
+        v.put("method", method == null ? Sale.CASH : method);
+        v.put("note", note == null ? "" : note);
+        return db().insert("opening", null, v);
+    }
 
     public long accountBalance(String method) {
         return scalar("SELECT COALESCE(SUM(amount),0) FROM (" + MOVES + ") WHERE method=?",

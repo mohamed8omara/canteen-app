@@ -208,6 +208,7 @@ public final class OldImport {
                 }
                 c.close();
 
+                long openingPaid = 0;
                 c = old.rawQuery("SELECT id,supplier_id,supplier_name,at,total FROM purchases", null);
                 while (c.moveToNext()) {
                     Long mapped = supplierIds.get(c.getLong(1));
@@ -218,6 +219,7 @@ public final class OldImport {
                     long pTotal = c.getLong(4);
                     v.put("total", pTotal);
                     v.put("paid", oldInvoicesPaid ? pTotal : 0);
+                    if (oldInvoicesPaid) openingPaid += pTotal;
                     v.put("method", "cash");
                     v.put("invoice_no", "");
                     long id = d.insert("purchases", null, v);
@@ -250,6 +252,17 @@ public final class OldImport {
                     vouchers++;
                 }
                 c.close();
+
+                // الفواتير القديمة مدفوعة = فلوس خرجت قبل ما التطبيق يبدأ يتتبع الخزنة،
+                // فبنسجل رصيد افتتاحي بنفس القيمة عشان الدرج ما يبدأش سالب.
+                if (openingPaid > 0) {
+                    ContentValues ov = new ContentValues();
+                    ov.put("at", System.currentTimeMillis());
+                    ov.put("amount", openingPaid);
+                    ov.put("method", "cash");
+                    ov.put("note", "رصيد افتتاحي من بيانات القديم");
+                    d.insert("opening", null, ov);
+                }
 
                 c = old.rawQuery("SELECT value FROM settings WHERE key='cycle_start_day'", null);
                 if (c.moveToFirst()) {

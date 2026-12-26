@@ -126,9 +126,10 @@ public final class SettingsScreen extends Screen {
     }
 
     private void cycleDay() {
-        final EditText day = Dialogs.number(act, "يوم بداية التقريشة (1-28)",
+        final EditText day = Dialogs.number(act, "مثال: 18",
                 String.valueOf(store.cycleStartDay()));
-        Dialogs.formValid(act, "يوم بداية التقريشة", new View[]{day}, "حفظ", new Dialogs.Submit() {
+        Dialogs.formValid(act, "يوم بداية التقريشة",
+                new View[]{Dialogs.labelled(act, "اليوم (1-28)", day)}, "حفظ", new Dialogs.Submit() {
             @Override
             public boolean onSubmit() {
                 int v;
@@ -255,6 +256,11 @@ public final class SettingsScreen extends Screen {
         TextView msg = Ui.t(act, message, 12.5f, R.color.ink, false);
         msg.setPadding(0, 0, 0, Ui.dp(act, 6));
         box.addView(msg);
+
+        TextView warn = Ui.t(act, "مفيش رجوع بعد الاستيراد — اعمل نسخة احتياطية الأول.",
+                12, R.color.red, true);
+        warn.setPadding(0, 0, 0, Ui.dp(act, 8));
+        box.addView(warn);
         box.addView(paid);
         box.addView(hint);
 

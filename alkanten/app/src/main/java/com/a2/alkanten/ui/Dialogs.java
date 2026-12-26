@@ -209,6 +209,22 @@ public final class Dialogs {
         });
     }
 
+    /**
+     * خانة بعنوان ظاهر فوقها. العنوان بيفضل باين بعد الكتابة،
+     * والـ hint بيبقى مثال بس.
+     */
+    public static View labelled(Context c, String label, View field) {
+        LinearLayout box = Ui.col(c);
+        TextView l = Ui.t(c, label, 12, R.color.muted, true);
+        l.setPadding(Ui.dp(c, 2), 0, Ui.dp(c, 2), Ui.dp(c, 4));
+        box.addView(l);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.bottomMargin = Ui.dp(c, 10);
+        box.addView(field, p);
+        return box;
+    }
+
     public static EditText number(Context c, String hint, String value) {
         EditText e = Ui.numberField(c, hint);
         e.setText(value == null ? "" : value);

@@ -14,15 +14,16 @@ public final class CustomerForm {
     private CustomerForm() {}
 
     public static void show(final MainActivity act, final Customer existing) {
-        final EditText name = Dialogs.textField(act, "اسم العميل", existing == null ? "" : existing.name);
-        final EditText phone = Dialogs.textField(act, "رقم الموبايل", existing == null ? "" : existing.phone);
+        final EditText name = Dialogs.textField(act, "مثال: أحمد", existing == null ? "" : existing.name);
+        final EditText phone = Dialogs.textField(act, "01xxxxxxxxx", existing == null ? "" : existing.phone);
         final CheckBox wallet = new CheckBox(act);
         wallet.setText("عليه محفظة إلكترونية");
         wallet.setTextColor(Ui.color(act, R.color.ink));
         wallet.setChecked(existing != null && existing.wallet);
 
         Dialogs.formValid(act, existing == null ? "عميل جديد" : "تعديل العميل",
-                new View[]{name, phone, wallet}, "حفظ", new Dialogs.Submit() {
+                new View[]{Dialogs.labelled(act, "اسم العميل", name),
+                        Dialogs.labelled(act, "رقم الموبايل", phone), wallet}, "حفظ", new Dialogs.Submit() {
                     @Override
                     public boolean onSubmit() {
                         String n = name.getText().toString().trim();

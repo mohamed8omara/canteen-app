@@ -159,10 +159,11 @@ public final class SuppliersScreen extends Screen {
     }
 
     private void supplierForm(final Supplier existing) {
-        final EditText name = Dialogs.textField(act, "اسم المورد", existing == null ? "" : existing.name);
-        final EditText phone = Dialogs.textField(act, "رقم الموبايل", existing == null ? "" : existing.phone);
+        final EditText name = Dialogs.textField(act, "مثال: شركة النور", existing == null ? "" : existing.name);
+        final EditText phone = Dialogs.textField(act, "01xxxxxxxxx", existing == null ? "" : existing.phone);
         Dialogs.formValid(act, existing == null ? "مورد جديد" : "تعديل المورد",
-                new View[]{name, phone}, "حفظ", new Dialogs.Submit() {
+                new View[]{Dialogs.labelled(act, "اسم المورد", name),
+                        Dialogs.labelled(act, "رقم الموبايل", phone)}, "حفظ", new Dialogs.Submit() {
                     @Override
                     public boolean onSubmit() {
                         String n = name.getText().toString().trim();
@@ -181,8 +182,9 @@ public final class SuppliersScreen extends Screen {
 
     private void paySupplier(final Supplier s) {
         final long due = store.supplierDue(s.id);
-        final EditText amount = Dialogs.number(act, "المبلغ", due > 0 ? Money.format(due) : "");
-        Dialogs.formValid(act, "سداد للمورد " + s.name, new View[]{amount}, "سداد", new Dialogs.Submit() {
+        final EditText amount = Dialogs.number(act, "مثال: 500", due > 0 ? Money.format(due) : "");
+        Dialogs.formValid(act, "سداد للمورد " + s.name,
+                new View[]{Dialogs.labelled(act, "المبلغ المسدد", amount)}, "سداد", new Dialogs.Submit() {
             @Override
             public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());
@@ -227,9 +229,9 @@ public final class SuppliersScreen extends Screen {
         box.addView(supplierRow);
 
         // رقم الفاتورة
-        final EditText invoice = Dialogs.textField(act, "رقم الفاتورة", act.purchaseInvoiceNo);
+        final EditText invoice = Dialogs.textField(act, "مثال: 1234", act.purchaseInvoiceNo);
         invoice.setBackground(Ui.round(act, R.color.surface, 12));
-        invoice.setHint("رقم الفاتورة");
+        invoice.setHint("مثال: 1234");
         invoice.addTextChangedListener(new android.text.TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {
             }
@@ -241,8 +243,7 @@ public final class SuppliersScreen extends Screen {
             public void afterTextChanged(android.text.Editable s) {
             }
         });
-        Ui.margin(invoice, 0, 0, 0, 10);
-        box.addView(invoice);
+        box.addView(Dialogs.labelled(act, "رقم الفاتورة", invoice));
 
         // التاريخ
         final long at = act.purchaseDate == 0 ? System.currentTimeMillis() : act.purchaseDate;
@@ -449,12 +450,41 @@ public final class SuppliersScreen extends Screen {
         Dialogs.pickItem(act, "صنف في الفاتورة", new Dialogs.OnItem() {
             @Override
             public void onItem(final Item item) {
-                final EditText qty = Dialogs.number(act, "الكمية", "1");
-                final EditText cost = Dialogs.number(act, "سعر الشراء للقطعة",
+                final EditText qty = Dialogs.number(act, "مثال: 12", "1");
+                final EditText cost = Dialogs.number(act, "مثال: 10",
                         item.cost == 0 ? "" : Money.format(item.cost));
-                final EditText margin = Dialogs.number(act, "الربح للقطعة",
+                final EditText margin = Dialogs.number(act, "مثال: 2",
                         item.margin == 0 ? "" : Money.format(item.margin));
-                Dialogs.formValid(act, item.name, new View[]{qty, cost, margin}, "إضافة",
+
+                // الإجمالي بيتحسب قدامه وهو بيكتب: الكمية × (شراء + ربح).
+                final TextView lineTotal = Ui.t(act, "", 13, R.color.red, true);
+                lineTotal.setPadding(Ui.dp(act, 2), Ui.dp(act, 2), Ui.dp(act, 2), Ui.dp(act, 2));
+                android.text.TextWatcher watcher = new android.text.TextWatcher() {
+                    public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+                    }
+
+                    public void onTextChanged(CharSequence s, int a, int b, int c) {
+                        long q = number(qty.getText().toString(), 0);
+                        Long cst = Money.parse(cost.getText().toString());
+                        Long mgn = Money.parse(margin.getText().toString());
+                        long unit = Item.priceFor(cst == null ? 0 : cst, mgn == null ? 0 : mgn);
+                        lineTotal.setText("إجمالي البند: " + Money.withCurrency(unit * Math.max(0, q))
+                                + "  ·  سعر البيع للقطعة " + Money.withCurrency(unit));
+                    }
+
+                    public void afterTextChanged(android.text.Editable s) {
+                    }
+                };
+                qty.addTextChangedListener(watcher);
+                cost.addTextChangedListener(watcher);
+                margin.addTextChangedListener(watcher);
+                watcher.onTextChanged("", 0, 0, 0);
+
+                Dialogs.formValid(act, item.name,
+                        new View[]{Dialogs.labelled(act, "الكمية", qty),
+                                Dialogs.labelled(act, "سعر الشراء للقطعة", cost),
+                                Dialogs.labelled(act, "الربح للقطعة", margin),
+                                lineTotal}, "إضافة",
                         new Dialogs.Submit() {
                             @Override
                             public boolean onSubmit() {
@@ -488,8 +518,9 @@ public final class SuppliersScreen extends Screen {
 
     private void editPaid(final long total) {
         final long paid = act.purchasePaid < 0 ? total : act.purchasePaid;
-        final EditText amount = Dialogs.number(act, "المدفوع من الفاتورة", Money.format(paid));
-        Dialogs.formValid(act, "المدفوع", new View[]{amount}, "حفظ", new Dialogs.Submit() {
+        final EditText amount = Dialogs.number(act, "مثال: 1000", Money.format(paid));
+        Dialogs.formValid(act, "المدفوع",
+                new View[]{Dialogs.labelled(act, "المدفوع من الفاتورة", amount)}, "حفظ", new Dialogs.Submit() {
             @Override
             public boolean onSubmit() {
                 Long v = Money.parse(amount.getText().toString());

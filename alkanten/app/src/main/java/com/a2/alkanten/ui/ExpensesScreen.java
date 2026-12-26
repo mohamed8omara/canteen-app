@@ -78,9 +78,11 @@ public final class ExpensesScreen extends Screen {
     }
 
     public static void add(final MainActivity act) {
-        final EditText amount = Dialogs.number(act, "المبلغ", "");
-        final EditText note = Dialogs.textField(act, "المصروف على إيه؟", "");
-        Dialogs.formValid(act, "مصروف جديد", new View[]{amount, note}, "حفظ", new Dialogs.Submit() {
+        final EditText amount = Dialogs.number(act, "مثال: 150", "");
+        final EditText note = Dialogs.textField(act, "مثال: كهربا", "");
+        Dialogs.formValid(act, "مصروف جديد",
+                new View[]{Dialogs.labelled(act, "المبلغ", amount),
+                        Dialogs.labelled(act, "المصروف على إيه؟", note)}, "حفظ", new Dialogs.Submit() {
             @Override
             public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());

@@ -15,16 +15,20 @@ public final class ItemForm {
     private ItemForm() {}
 
     public static void show(final MainActivity act, final Item existing) {
-        final EditText name = Dialogs.textField(act, "اسم الصنف", existing == null ? "" : existing.name);
+        final EditText name = Dialogs.textField(act, "مثال: شيبس", existing == null ? "" : existing.name);
         // الصفر بيظهر فاضي عشان الكتابة تبقى أسهل من مسح رقم موجود.
-        final EditText cost = Dialogs.number(act, "سعر الشراء للقطعة",
+        final EditText cost = Dialogs.number(act, "مثال: 10",
                 existing == null || existing.cost == 0 ? "" : Money.format(existing.cost));
-        final EditText margin = Dialogs.number(act, "الربح للقطعة",
+        final EditText margin = Dialogs.number(act, "مثال: 2",
                 existing == null || existing.margin == 0 ? "" : Money.format(existing.margin));
-        final EditText stock = Dialogs.number(act, "المخزون (عدد القطع)",
+        final EditText stock = Dialogs.number(act, "مثال: 24",
                 existing == null || existing.stock == 0 ? "" : ArabicText.digits(existing.stock));
 
-        View[] fields = new View[]{name, cost, margin, stock};
+        View[] fields = new View[]{
+                Dialogs.labelled(act, "اسم الصنف", name),
+                Dialogs.labelled(act, "سعر الشراء للقطعة", cost),
+                Dialogs.labelled(act, "الربح للقطعة", margin),
+                Dialogs.labelled(act, "المخزون (عدد القطع)", stock)};
         Dialogs.formValid(act, existing == null ? "صنف جديد" : "تعديل " + existing.name, fields, "حفظ",
                 new Dialogs.Submit() {
                     @Override
