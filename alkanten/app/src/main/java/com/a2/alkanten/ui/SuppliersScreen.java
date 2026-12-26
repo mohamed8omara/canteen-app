@@ -18,6 +18,7 @@ import com.a2.alkanten.core.Purchase;
 import com.a2.alkanten.core.PurchaseLine;
 import com.a2.alkanten.core.Sale;
 import com.a2.alkanten.core.Supplier;
+import com.a2.alkanten.data.PdfExport;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -125,6 +126,17 @@ public final class SuppliersScreen extends Screen {
                     12, due > 0 ? R.color.red : R.color.muted, true));
             Ui.weighted(row, mid, 1f);
 
+            LinearLayout pdfBox = Ui.row(act);
+            pdfBox.setPadding(Ui.dp(act, 8), 0, Ui.dp(act, 8), 0);
+            pdfBox.addView(IconView.of(act, IconView.Kind.RECEIPT, Ui.color(act, R.color.primary), 18));
+            pdfBox.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    supplierPdf(s);
+                }
+            });
+            row.addView(pdfBox);
+
             LinearLayout editBox = Ui.row(act);
             editBox.setPadding(Ui.dp(act, 8), 0, Ui.dp(act, 8), 0);
             editBox.addView(IconView.of(act, IconView.Kind.EDIT, Ui.color(act, R.color.muted), 18));
@@ -178,6 +190,20 @@ public final class SuppliersScreen extends Screen {
                         return true;
                     }
                 });
+    }
+
+    private void supplierPdf(final Supplier s) {
+        Dialogs.period(act, store.cycleStartDay(), new Dialogs.OnPeriod() {
+            @Override
+            public void onPeriod(long from, long to, String label) {
+                java.io.File file = PdfExport.supplierStatement(act, store, s.id, from, to, label);
+                if (file == null) {
+                    act.toast("مش قادر أطلّع الملف");
+                    return;
+                }
+                PdfExport.share(act, file);
+            }
+        });
     }
 
     private void paySupplier(final Supplier s) {

@@ -36,7 +36,7 @@ public final class HomeScreen extends Screen {
 
     @Override
     public IconView.Kind leftIcon() {
-        return IconView.Kind.MENU;
+        return IconView.Kind.GEAR;
     }
 
     @Override

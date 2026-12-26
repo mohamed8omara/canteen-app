@@ -5,8 +5,8 @@ package com.a2.alkanten;
  * والمحدّث بيقارن تاج الريلز بـ VERSION_NAME.
  */
 public final class BuildInfo {
-    public static final String VERSION_NAME = "1.0";
-    public static final int VERSION_CODE = 19;
+    public static final String VERSION_NAME = "1.1";
+    public static final int VERSION_CODE = 20;
 
     /** owner/repo على GitHub؛ الريلز هناك. */
     public static final String REPO = "mohamed8omara/canteen-app";

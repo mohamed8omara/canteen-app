@@ -13,6 +13,7 @@ import com.a2.alkanten.core.Customer;
 import com.a2.alkanten.core.Cycle;
 import com.a2.alkanten.core.Money;
 import com.a2.alkanten.core.Payment;
+import com.a2.alkanten.data.PdfExport;
 import com.a2.alkanten.core.Sale;
 
 import java.util.ArrayList;
@@ -147,6 +148,31 @@ public final class CustomerScreen extends Screen {
             }
         }
         return body;
+    }
+
+    @Override
+    public View bottomBar() {
+        LinearLayout bar = Ui.row(act);
+        LinearLayout pdf = Ui.iconButton(act, IconView.Kind.SHARE, "كشف حساب PDF", R.color.primary);
+        pdf.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Dialogs.period(act, store.cycleStartDay(), new Dialogs.OnPeriod() {
+                    @Override
+                    public void onPeriod(long from, long to, String label) {
+                        java.io.File file = PdfExport.customerStatement(act, store, customerId,
+                                from, to, label);
+                        if (file == null) {
+                            act.toast("مش قادر أطلّع الملف");
+                            return;
+                        }
+                        PdfExport.share(act, file);
+                    }
+                });
+            }
+        });
+        Ui.weighted(bar, pdf, 1f);
+        return bar;
     }
 
     private void collect(final Customer cu) {

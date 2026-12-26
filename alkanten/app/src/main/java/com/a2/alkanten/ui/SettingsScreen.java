@@ -39,7 +39,7 @@ public final class SettingsScreen extends Screen {
 
     @Override
     public IconView.Kind rightIcon() {
-        return IconView.Kind.SAFE;
+        return IconView.Kind.GEAR;
     }
 
     @Override

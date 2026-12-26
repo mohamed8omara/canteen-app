@@ -42,6 +42,12 @@
             android:grantUriPermissions="true" />
 
         <provider
+            android:name=".data.ExportProvider"
+            android:authorities="com.a2.alkanten.exports"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <provider
             android:name=".updater.ApkProvider"
             android:authorities="com.a2.alkanten.apk"
             android:exported="false"

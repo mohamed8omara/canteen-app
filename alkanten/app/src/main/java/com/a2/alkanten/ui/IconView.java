@@ -14,7 +14,7 @@ public final class IconView extends View {
     public enum Kind {
         MENU, BACK, CART, PEOPLE, BOX, TRUCK, CLIPBOARD, SAFE, COINS, RECEIPT, CHART,
         WALLET, CASH, SEARCH, CALENDAR, PLUS, MINUS, CHECK, SHARE, EDIT, TRASH, SAVE,
-        PERSON_ADD, SHOP, CLOSE, PHONE, STORE
+        PERSON_ADD, SHOP, CLOSE, PHONE, STORE, GEAR
     }
 
     private Kind kind = Kind.CART;
@@ -242,6 +242,22 @@ public final class IconView extends View {
                 canvas.drawRect(rect, paint);
                 rect.set((l + r) / 2f - s * 0.14f, b - s * 0.3f, (l + r) / 2f + s * 0.14f, b);
                 canvas.drawRect(rect, fill);
+                break;
+            }
+            case GEAR: {
+                float cx = (l + r) / 2f;
+                float cy = (t + b) / 2f;
+                float outer = s * 0.31f;
+                for (int i = 0; i < 8; i++) {
+                    double a = Math.PI * 2 * i / 8.0;
+                    float x1 = (float) (cx + Math.cos(a) * outer * 0.70f);
+                    float y1 = (float) (cy + Math.sin(a) * outer * 0.70f);
+                    float x2 = (float) (cx + Math.cos(a) * outer * 1.05f);
+                    float y2 = (float) (cy + Math.sin(a) * outer * 1.05f);
+                    line(canvas, x1, y1, x2, y2);
+                }
+                canvas.drawCircle(cx, cy, outer * 0.70f, paint);
+                canvas.drawCircle(cx, cy, outer * 0.26f, paint);
                 break;
             }
             case PHONE:

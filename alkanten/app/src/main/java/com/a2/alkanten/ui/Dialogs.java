@@ -15,7 +15,9 @@ import android.widget.TextView;
 
 import com.a2.alkanten.MainActivity;
 import com.a2.alkanten.R;
+import com.a2.alkanten.core.ArabicDate;
 import com.a2.alkanten.core.Customer;
+import com.a2.alkanten.core.Cycle;
 import com.a2.alkanten.core.Item;
 import com.a2.alkanten.core.Money;
 import com.a2.alkanten.core.Sale;
@@ -50,6 +52,48 @@ public final class Dialogs {
 
     public interface OnText {
         void onText(String text);
+    }
+
+    /** الفترة اللي المستخدم بيختارها قبل ما نطلّع كشف أو تقرير. */
+    public interface OnPeriod {
+        void onPeriod(long from, long to, String label);
+    }
+
+    /** الشهر الحالي / الشهر اللي فات / دورة التقريشة / كل الفترة. */
+    public static void period(Context c, int cycleStartDay, final OnPeriod cb) {
+        final long now = System.currentTimeMillis();
+        final String[] labels = {
+                "الشهر الحالي",
+                "الشهر اللي فات",
+                "دورة التقريشة الحالية",
+                "كل الفترة من الأول",
+        };
+        new AlertDialog.Builder(c)
+                .setTitle("كشف الفترة")
+                .setItems(labels, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        long from;
+                        long to;
+                        if (which == 0) {
+                            from = ArabicDate.startOfMonth(now, null);
+                            to = ArabicDate.endOfDay(now, null);
+                        } else if (which == 1) {
+                            long prev = ArabicDate.startOfMonth(now, null) - 1;
+                            from = ArabicDate.startOfMonth(prev, null);
+                            to = ArabicDate.endOfMonth(prev, null);
+                        } else if (which == 2) {
+                            from = Cycle.startOfCycle(now, cycleStartDay, null);
+                            to = ArabicDate.endOfDay(now, null);
+                        } else {
+                            from = Long.MIN_VALUE / 4;
+                            to = Long.MAX_VALUE / 4;
+                        }
+                        cb.onPeriod(from, to, labels[which]);
+                    }
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 
     /** حفظ بفحص: لو رجّع false الحوار بيفضل مفتوح والبيانات مش بتضيع. */

@@ -91,6 +91,12 @@ public final class ArabicDate {
         return c.getTimeInMillis();
     }
 
+    public static long endOfMonth(long millis, TimeZone tz) {
+        Calendar c = cal(millis, tz);
+        c.set(Calendar.DAY_OF_MONTH, c.getActualMaximum(Calendar.DAY_OF_MONTH));
+        return endOfDay(c.getTimeInMillis(), tz);
+    }
+
     public static long addDays(long millis, int days, TimeZone tz) {
         Calendar c = cal(millis, tz);
         c.add(Calendar.DAY_OF_MONTH, days);

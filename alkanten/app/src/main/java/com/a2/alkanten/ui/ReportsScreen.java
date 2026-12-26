@@ -11,6 +11,7 @@ import com.a2.alkanten.core.ArabicDate;
 import com.a2.alkanten.core.ArabicText;
 import com.a2.alkanten.core.Ledger;
 import com.a2.alkanten.core.Money;
+import com.a2.alkanten.data.PdfExport;
 
 import java.util.Calendar;
 import java.util.List;
@@ -236,7 +237,26 @@ public final class ReportsScreen extends Screen {
                 act.shareText("تقرير الكانتين", text.toString());
             }
         });
+        LinearLayout pdf = Ui.iconButton(act, IconView.Kind.RECEIPT, "تصدير PDF", R.color.primary);
+        pdf.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Dialogs.period(act, store.cycleStartDay(), new Dialogs.OnPeriod() {
+                    @Override
+                    public void onPeriod(long from, long to, String label) {
+                        java.io.File file = PdfExport.accountsReport(act, store, from, to, label);
+                        if (file == null) {
+                            act.toast("مش قادر أطلّع الملف");
+                            return;
+                        }
+                        PdfExport.share(act, file);
+                    }
+                });
+            }
+        });
         Ui.weighted(bar, share, 1f);
+        bar.addView(Ui.gap(act, 8));
+        Ui.weighted(bar, pdf, 1f);
         return bar;
     }
 }
