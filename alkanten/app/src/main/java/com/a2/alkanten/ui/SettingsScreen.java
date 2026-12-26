@@ -14,7 +14,6 @@ import com.a2.alkanten.data.OldImport;
 import com.a2.alkanten.data.Store;
 import com.a2.alkanten.updater.Updater;
 
-import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -125,21 +124,24 @@ public final class SettingsScreen extends Screen {
     private void cycleDay() {
         final EditText day = Dialogs.number(act, "يوم بداية التقريشة (1-28)",
                 String.valueOf(store.cycleStartDay()));
-        Dialogs.form(act, "يوم بداية التقريشة", new View[]{day}, "حفظ", new Dialogs.OnYes() {
+        Dialogs.formValid(act, "يوم بداية التقريشة", new View[]{day}, "حفظ", new Dialogs.Submit() {
             @Override
-            public void onYes() {
+            public boolean onSubmit() {
+                int v;
                 try {
-                    int v = Integer.parseInt(day.getText().toString().trim());
-                    if (v < 1 || v > 28) {
-                        act.toast("اختار يوم من 1 لـ 28");
-                        return;
-                    }
-                    store.setInt(Store.KEY_CYCLE_START, v);
-                    act.toast("اتحفظ يوم البداية");
-                    act.render();
+                    v = Integer.parseInt(ArabicText.toLatinDigits(day.getText().toString()).trim());
                 } catch (Exception e) {
                     act.toast("رقم غير صحيح");
+                    return false;
                 }
+                if (v < 1 || v > 28) {
+                    act.toast("اختار يوم من 1 لـ 28");
+                    return false;
+                }
+                store.setInt(Store.KEY_CYCLE_START, v);
+                act.toast("اتحفظ يوم البداية");
+                act.render();
+                return true;
             }
         });
     }
@@ -169,9 +171,9 @@ public final class SettingsScreen extends Screen {
                 new MainActivity.FileResult() {
                     @Override
                     public void onFile(Uri uri) {
-                        boolean ok = Backup.export(act, store, uri);
-                        Dialogs.alert(act, ok ? "تم" : "مشكلة",
-                                ok ? "اتحفظت النسخة الاحتياطية." : "النسخة ما اتحفظتش، جرّب تاني.");
+                        String error = Backup.export(act, store, uri);
+                        Dialogs.alert(act, error == null ? "تم" : "مشكلة",
+                                error == null ? "اتحفظت النسخة الاحتياطية." : error);
                     }
                 });
     }
@@ -185,11 +187,13 @@ public final class SettingsScreen extends Screen {
                         act.openFile("*/*", new MainActivity.FileResult() {
                             @Override
                             public void onFile(Uri uri) {
-                                boolean ok = Backup.restore(act, store, uri);
-                                Dialogs.alert(act, ok ? "تم" : "مشكلة",
-                                        ok ? "رجعت البيانات. اقفل التطبيق وافتحه تاني لو الأرقام ما ظهرتش."
-                                                : "الملف ما اتقراش.");
-                                act.reloadFontScale();
+                                String error = Backup.restore(act, store, uri);
+                                if (error == null) {
+                                    act.reloadFontScale();
+                                    Dialogs.alert(act, "تم", "رجعت البيانات من النسخة الاحتياطية.");
+                                } else {
+                                    Dialogs.alert(act, "مشكلة", error);
+                                }
                             }
                         });
                     }
@@ -197,14 +201,30 @@ public final class SettingsScreen extends Screen {
     }
 
     private void importOld() {
-        final File auto = OldImport.findInDownloads();
-        if (auto != null) {
-            Dialogs.confirm(act, "نسخة الكانتين القديم",
-                    "لقيت ملف " + auto.getName() + " في التنزيلات. أستورد منه؟",
+        if (store.hasData()) {
+            Dialogs.confirm(act, "استيراد فوق البيانات",
+                    "فيه بيانات متسجلة بالفعل. الاستيراد بيضيف بيانات القديم فوقها "
+                            + "(مش بيمسح حاجة). تحب تكمّل؟",
                     new Dialogs.OnYes() {
                         @Override
                         public void onYes() {
-                            String result = OldImport.importFromFile(store, auto);
+                            doImportOld();
+                        }
+                    });
+            return;
+        }
+        doImportOld();
+    }
+
+    private void doImportOld() {
+        final Uri auto = OldImport.findDownloadsUri(act);
+        if (auto != null) {
+            Dialogs.confirm(act, "نسخة الكانتين القديم",
+                    "لقيت نسخة الكانتين القديم في التنزيلات. أستورد منها؟",
+                    new Dialogs.OnYes() {
+                        @Override
+                        public void onYes() {
+                            String result = OldImport.importFromUri(act, store, auto);
                             Dialogs.alert(act, "الاستيراد", result);
                             act.render();
                         }

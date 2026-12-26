@@ -79,15 +79,17 @@ public final class ReportsScreen extends Screen {
         profitCard.addView(title);
         body.addView(profitCard);
 
+        // المبيعات بتتقسم لـ: تكلفة البضاعة + مصروفات وبونات + أرباح.
         LinearLayout chartCard = Ui.card(act);
         LinearLayout row = Ui.row(act);
         PieChart pie = new PieChart(act);
-        pie.set(sum.sales, sum.expenses + sum.vouchers, sum.profit);
+        long outgoings = sum.expenses + sum.vouchers;
+        pie.set(sum.cost, outgoings, sum.profit);
         row.addView(pie, new LinearLayout.LayoutParams(Ui.dp(act, 150), Ui.dp(act, 150)));
         row.addView(Ui.gap(act, 10));
         LinearLayout legend = Ui.col(act);
-        legend.addView(legendRow("مبيعات", R.color.blue, sum.sales));
-        legend.addView(legendRow("مصروفات", R.color.orange, sum.expenses + sum.vouchers));
+        legend.addView(legendRow("تكلفة البضاعة", R.color.blue, sum.cost));
+        legend.addView(legendRow("مصروفات وبونات", R.color.orange, outgoings));
         legend.addView(legendRow("أرباح", R.color.green, sum.profit));
         Ui.weighted(row, legend, 1f);
         chartCard.addView(row);
@@ -103,6 +105,14 @@ public final class ReportsScreen extends Screen {
         numbers.addView(numberRow("البونات", sum.vouchers, R.color.red));
         numbers.addView(numberRow("المشتريات", sum.purchases, R.color.muted));
         body.addView(numbers);
+
+        body.addView(Ui.section(act, "الحسابات دلوقتي"));
+        LinearLayout accounts = Ui.card(act);
+        accounts.addView(numberRow("اللي على العملاء (تقريشة)", store.totalOwed(), R.color.red));
+        accounts.addView(numberRow("اللي للموردين", store.totalSupplierDue(), R.color.red));
+        accounts.addView(numberRow("رصيد الدرج", store.cashBalance(), R.color.ink));
+        accounts.addView(numberRow("رصيد المحفظة", store.walletBalance(), R.color.ink));
+        body.addView(accounts);
 
         body.addView(Ui.section(act, "أكثر الأصناف مبيعاً"));
         List<Ledger.ItemProfit> top = store.topItems(from, to, 5);

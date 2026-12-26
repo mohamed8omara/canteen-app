@@ -80,22 +80,24 @@ public final class ExpensesScreen extends Screen {
     public static void add(final MainActivity act) {
         final EditText amount = Dialogs.number(act, "المبلغ", "");
         final EditText note = Dialogs.textField(act, "المصروف على إيه؟", "");
-        Dialogs.form(act, "مصروف جديد", new View[]{amount, note}, "حفظ", new Dialogs.OnYes() {
+        Dialogs.formValid(act, "مصروف جديد", new View[]{amount, note}, "حفظ", new Dialogs.Submit() {
             @Override
-            public void onYes() {
+            public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());
                 if (value == null || value <= 0) {
                     act.toast("اكتب مبلغ صحيح");
-                    return;
+                    return false;
                 }
+                final String what = note.getText().toString().trim();
                 Dialogs.method(act, "المصروف خرج إزاي؟", new Dialogs.OnMethod() {
                     @Override
                     public void onMethod(String method) {
-                        act.store.recordExpense(value, note.getText().toString().trim(), method);
+                        act.store.recordExpense(value, what.isEmpty() ? "مصروف" : what, method);
                         act.toast("اتسجل مصروف " + Money.withCurrency(value));
                         act.render();
                     }
                 });
+                return true;
             }
         });
     }

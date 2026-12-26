@@ -21,14 +21,14 @@ public final class CustomerForm {
         wallet.setTextColor(Ui.color(act, R.color.ink));
         wallet.setChecked(existing != null && existing.wallet);
 
-        Dialogs.form(act, existing == null ? "عميل جديد" : "تعديل العميل",
-                new View[]{name, phone, wallet}, "حفظ", new Dialogs.OnYes() {
+        Dialogs.formValid(act, existing == null ? "عميل جديد" : "تعديل العميل",
+                new View[]{name, phone, wallet}, "حفظ", new Dialogs.Submit() {
                     @Override
-                    public void onYes() {
+                    public boolean onSubmit() {
                         String n = name.getText().toString().trim();
                         if (n.isEmpty()) {
                             act.toast("اكتب اسم العميل");
-                            return;
+                            return false;
                         }
                         Customer cu = existing == null
                                 ? new Customer(0, n, phone.getText().toString().trim(), wallet.isChecked(), true)
@@ -36,6 +36,7 @@ public final class CustomerForm {
                                 wallet.isChecked(), true);
                         act.store.saveCustomer(cu);
                         act.render();
+                        return true;
                     }
                 });
     }

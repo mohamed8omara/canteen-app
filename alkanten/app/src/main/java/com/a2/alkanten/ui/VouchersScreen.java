@@ -82,6 +82,13 @@ public final class VouchersScreen extends Screen {
             Ui.weighted(row, mid, 1f);
             row.addView(Ui.t(act, "-" + Money.format(v.amount), 14, R.color.red, true));
             card.addView(row);
+            final List<String> shots = v.images;
+            card.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    Dialogs.photos(act, "صور البون", shots);
+                }
+            });
             body.addView(card);
         }
         return body;
@@ -92,19 +99,19 @@ public final class VouchersScreen extends Screen {
         final EditText amount = Dialogs.number(act, "مبلغ البون", "");
         final EditText purpose = Dialogs.textField(act, "الغرض من السحب", "");
         final EditText person = Dialogs.textField(act, "اسم الشخص المستلم", "");
-        Dialogs.form(act, "بون سحب", new View[]{amount, purpose, person}, "التالي", new Dialogs.OnYes() {
+        Dialogs.formValid(act, "بون سحب", new View[]{amount, purpose, person}, "التالي", new Dialogs.Submit() {
             @Override
-            public void onYes() {
+            public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());
                 if (value == null || value <= 0) {
                     act.toast("اكتب مبلغ صحيح");
-                    return;
+                    return false;
                 }
                 final String p = purpose.getText().toString().trim();
                 final String who = person.getText().toString().trim();
                 if (who.isEmpty()) {
                     act.toast("اكتب اسم اللي هياخد البون");
-                    return;
+                    return false;
                 }
                 Dialogs.method(act, "البون خرج إزاي؟", new Dialogs.OnMethod() {
                     @Override
@@ -112,6 +119,7 @@ public final class VouchersScreen extends Screen {
                         shoot(act, value, p, who, method);
                     }
                 });
+                return true;
             }
         });
     }

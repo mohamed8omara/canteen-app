@@ -4,7 +4,7 @@ import android.view.View;
 import android.widget.EditText;
 
 import com.a2.alkanten.MainActivity;
-import com.a2.alkanten.R;
+import com.a2.alkanten.core.ArabicText;
 import com.a2.alkanten.core.Item;
 import com.a2.alkanten.core.Money;
 import com.a2.alkanten.core.MoneyRules;
@@ -16,52 +16,59 @@ public final class ItemForm {
 
     public static void show(final MainActivity act, final Item existing) {
         final EditText name = Dialogs.textField(act, "اسم الصنف", existing == null ? "" : existing.name);
+        // الصفر بيظهر فاضي عشان الكتابة تبقى أسهل من مسح رقم موجود.
         final EditText cost = Dialogs.number(act, "سعر الشراء للقطعة",
-                existing == null ? "" : Money.format(existing.cost));
+                existing == null || existing.cost == 0 ? "" : Money.format(existing.cost));
         final EditText margin = Dialogs.number(act, "الربح للقطعة",
-                existing == null ? "" : Money.format(existing.margin));
+                existing == null || existing.margin == 0 ? "" : Money.format(existing.margin));
         final EditText stock = Dialogs.number(act, "المخزون (عدد القطع)",
-                existing == null ? "" : String.valueOf(existing.stock));
+                existing == null || existing.stock == 0 ? "" : ArabicText.digits(existing.stock));
 
         View[] fields = new View[]{name, cost, margin, stock};
-        Dialogs.form(act, existing == null ? "صنف جديد" : "تعديل " + existing.name, fields, "حفظ",
-                new Dialogs.OnYes() {
+        Dialogs.formValid(act, existing == null ? "صنف جديد" : "تعديل " + existing.name, fields, "حفظ",
+                new Dialogs.Submit() {
                     @Override
-                    public void onYes() {
+                    public boolean onSubmit() {
                         String n = name.getText().toString().trim();
                         if (n.isEmpty()) {
                             act.toast("اكتب اسم الصنف");
-                            return;
+                            return false;
                         }
-                        long c = parse(cost.getText().toString());
-                        long m = parse(margin.getText().toString());
-                        int s = (int) Math.max(0, parseInt(stock.getText().toString()));
+                        Long c = Money.parse(cost.getText().toString());
+                        if (c == null) {
+                            act.toast("اكتب سعر الشراء بالأرقام");
+                            return false;
+                        }
+                        Long m = Money.parse(margin.getText().toString());
+                        if (m == null) {
+                            act.toast("اكتب الربح بالأرقام");
+                            return false;
+                        }
+                        String st = ArabicText.toLatinDigits(stock.getText().toString()).trim();
+                        int s = 0;
+                        if (!st.isEmpty()) {
+                            try {
+                                s = Integer.parseInt(st);
+                            } catch (NumberFormatException e) {
+                                act.toast("المخزون لازم يكون عدد صحيح");
+                                return false;
+                            }
+                        }
+                        if (s < 0) s = 0;
                         long id = existing == null ? 0 : existing.id;
 
                         if (MoneyRules.PREVENT_DUPLICATE_ITEMS) {
                             Item same = act.store.itemByName(n, id);
                             if (same != null) {
                                 act.toast("فيه صنف اسمه «" + n + "» بالفعل");
-                                return;
+                                return false;
                             }
                         }
                         Item item = new Item(id, n, c, m, Item.priceFor(c, m), s, true);
                         act.store.saveItem(item);
                         act.render();
+                        return true;
                     }
                 });
-    }
-
-    private static long parse(String text) {
-        Long v = Money.parse(text);
-        return v == null ? 0 : v;
-    }
-
-    private static long parseInt(String text) {
-        try {
-            return Long.parseLong(com.a2.alkanten.core.ArabicText.toLatinDigits(text).trim());
-        } catch (Exception e) {
-            return 0;
-        }
     }
 }

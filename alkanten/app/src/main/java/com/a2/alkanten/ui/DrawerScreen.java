@@ -120,7 +120,8 @@ public final class DrawerScreen extends Screen {
         card.setPadding(Ui.dp(act, 12), Ui.dp(act, 9), Ui.dp(act, 12), Ui.dp(act, 9));
         LinearLayout row = Ui.row(act);
         LinearLayout mid = Ui.col(act);
-        mid.addView(Ui.t(act, m.kind + " — " + m.title, 13, R.color.ink, true));
+        mid.addView(Ui.t(act, m.title.isEmpty() ? m.kind : m.title, 13, R.color.ink, true));
+        mid.addView(Ui.t(act, m.kind, 10.5f, R.color.primary, true));
         mid.addView(Ui.t(act, ArabicDate.shortDate(m.at, null) + " · " + ArabicDate.time(m.at, null)
                         + " · " + (Sale.WALLET.equals(m.method) ? "محفظة" : "كاش"),
                 10.5f, R.color.faint, false));

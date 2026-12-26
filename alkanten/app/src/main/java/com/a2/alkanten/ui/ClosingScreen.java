@@ -64,6 +64,7 @@ public final class ClosingScreen extends Screen {
             body.addView(dayCard(done.cashSales, done.walletSales, done.creditSales,
                     done.totalSales, done.profit));
             body.addView(balanceCard(done.cashBalance, done.walletBalance));
+            body.addView(history());
             return body;
         }
 
@@ -87,7 +88,30 @@ public final class ClosingScreen extends Screen {
         note.setGravity(Gravity.CENTER);
         note.setPadding(0, Ui.dp(act, 8), 0, 0);
         body.addView(note);
+        body.addView(history());
         return body;
+    }
+
+    /** آخر أيام مقفولة — عشان محمد يشوف الأرقام بتتحرك يوم بيوم. */
+    private View history() {
+        java.util.List<Closing> past = store.closings(6);
+        if (past.isEmpty()) return Ui.vgap(act, 1);
+        LinearLayout box = Ui.col(act);
+        box.addView(Ui.section(act, "آخر الإقفالات"));
+        for (Closing k : past) {
+            LinearLayout card = Ui.card(act);
+            card.setPadding(Ui.dp(act, 12), Ui.dp(act, 9), Ui.dp(act, 12), Ui.dp(act, 9));
+            LinearLayout row = Ui.row(act);
+            LinearLayout mid = Ui.col(act);
+            mid.addView(Ui.t(act, ArabicDate.dayMonthYear(k.at, null), 13, R.color.ink, true));
+            mid.addView(Ui.t(act, "مبيعات " + Money.withCurrency(k.totalSales)
+                    + " · ربح " + Money.withCurrency(k.profit), 10.5f, R.color.faint, false));
+            Ui.weighted(row, mid, 1f);
+            row.addView(Ui.t(act, "درج " + Money.format(k.cashBalance), 12, R.color.blue, true));
+            card.addView(row);
+            box.addView(card);
+        }
+        return box;
     }
 
     private View dayCard(long cash, long wallet, long credit, long total, long profit) {
@@ -177,9 +201,25 @@ public final class ClosingScreen extends Screen {
     }
 
     private void confirm() {
-        long start = todayStart();
-        long end = ArabicDate.endOfDay(System.currentTimeMillis(), null);
-        Ledger.Summary sum = store.summary(start, end);
+        final long start = todayStart();
+        final long end = ArabicDate.endOfDay(System.currentTimeMillis(), null);
+        final Ledger.Summary sum = store.summary(start, end);
+        Dialogs.confirm(act, "تأكيد إقفال اليوم",
+                "هيتحفظ إقفال النهارده:\n"
+                        + "المبيعات " + Money.withCurrency(sum.sales)
+                        + " · الأرباح " + Money.withCurrency(sum.profit) + "\n"
+                        + "الدرج " + Money.withCurrency(store.cashBalance())
+                        + " · المحفظة " + Money.withCurrency(store.walletBalance())
+                        + "\n\nبعد الإقفال تقدر تعرض تقرير اليوم من نفس الشاشة.",
+                new Dialogs.OnYes() {
+                    @Override
+                    public void onYes() {
+                        save(start, end, sum);
+                    }
+                });
+    }
+
+    private void save(long start, long end, Ledger.Summary sum) {
         Closing c = new Closing();
         c.at = System.currentTimeMillis();
         c.dayStart = start;

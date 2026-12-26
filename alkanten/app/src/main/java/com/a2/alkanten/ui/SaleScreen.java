@@ -24,6 +24,9 @@ public final class SaleScreen extends Screen {
 
     private String query = "";
     private LinearLayout itemsBox;
+    /** عدّادات الأصناف والإجمالي — بنحدّثهم في مكانهم عشان خانة البحث ما تفقدش التركيز. */
+    private final java.util.Map<Long, TextView> qtyLabels = new java.util.HashMap<>();
+    private TextView totalLabel;
 
     public SaleScreen(MainActivity act) {
         super(act);
@@ -102,17 +105,29 @@ public final class SaleScreen extends Screen {
     private void fillItems() {
         if (itemsBox == null) return;
         itemsBox.removeAllViews();
+        qtyLabels.clear();
         List<Item> items = store.items();
         int shown = 0;
         for (Item it : items) {
-            if (!query.isEmpty() && !it.name.contains(query)) continue;
+            if (!ArabicText.matches(it.name, query)) continue;
             shown++;
             itemsBox.addView(itemRow(it));
         }
         if (shown == 0) {
             itemsBox.addView(Ui.empty(act, items.isEmpty()
-                    ? "مفيش أصناف لسه. ضيف أصنافك من شاشة الأصناف."
+                    ? "مفيش أصناف لسه. ضيف أصنافك الأول وبعدها تبيع."
                     : "مفيش صنف بالاسم ده."));
+            if (items.isEmpty()) {
+                LinearLayout add = Ui.iconButton(act, IconView.Kind.PLUS, "إضافة أصناف", R.color.primary);
+                add.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        act.push(new ItemsScreen(act));
+                    }
+                });
+                Ui.margin(add, 0, 0, 0, 10);
+                itemsBox.addView(add);
+            }
         }
     }
 
@@ -148,7 +163,7 @@ public final class SaleScreen extends Screen {
             @Override
             public void onClick(View v) {
                 act.cart.add(item);
-                refresh();
+                syncCart();
             }
         });
         return card;
@@ -164,7 +179,7 @@ public final class SaleScreen extends Screen {
             @Override
             public void onClick(View v) {
                 act.cart.removeOne(item.id);
-                refresh();
+                syncCart();
             }
         });
         box.addView(minus);
@@ -173,13 +188,14 @@ public final class SaleScreen extends Screen {
         qty.setGravity(Gravity.CENTER);
         qty.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(act, 34), Ui.dp(act, 30)));
         box.addView(qty);
+        qtyLabels.put(item.id, qty);
 
         View plus = stepButton(IconView.Kind.PLUS, R.color.blue);
         plus.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 act.cart.add(item);
-                refresh();
+                syncCart();
             }
         });
         box.addView(plus);
@@ -211,6 +227,7 @@ public final class SaleScreen extends Screen {
         total.addView(Ui.spacer(act));
         TextView amount = Ui.t(act, Money.format(act.cart.total()) + " ج.م", 20, R.color.red, true);
         total.addView(amount);
+        totalLabel = amount;
         Ui.margin(total, 0, 0, 0, 8);
         bar.addView(total);
 
@@ -236,6 +253,16 @@ public final class SaleScreen extends Screen {
         return bar;
     }
 
+    /** بيحدّث العدادات والإجمالي من غير ما يبني الشاشة تاني (البحث بيفضل زي ما هو). */
+    private void syncCart() {
+        for (java.util.Map.Entry<Long, TextView> e : qtyLabels.entrySet()) {
+            e.getValue().setText(ArabicText.digits(act.cart.qtyOf(e.getKey())));
+        }
+        if (totalLabel != null) {
+            totalLabel.setText(Money.format(act.cart.total()) + " ج.م");
+        }
+    }
+
     private void paySale() {
         if (act.cart.isEmpty()) {
             act.toast("السلة فاضية");
@@ -243,8 +270,15 @@ public final class SaleScreen extends Screen {
         }
         Dialogs.method(act, "دفع " + Money.withCurrency(act.cart.total()) + " — إزاي؟", new Dialogs.OnMethod() {
             @Override
-            public void onMethod(String method) {
-                commit(method, 0, "");
+            public void onMethod(final String method) {
+                final long customerId = act.saleCustomerId;
+                final String customerName = act.saleCustomerName;
+                checkStock(new Runnable() {
+                    @Override
+                    public void run() {
+                        commit(method, customerId, customerName);
+                    }
+                });
             }
         });
     }
@@ -255,15 +289,51 @@ public final class SaleScreen extends Screen {
             return;
         }
         if (act.saleCustomerId != 0) {
-            commit(Sale.CREDIT, act.saleCustomerId, act.saleCustomerName);
+            final long id = act.saleCustomerId;
+            final String name = act.saleCustomerName;
+            checkStock(new Runnable() {
+                @Override
+                public void run() {
+                    commit(Sale.CREDIT, id, name);
+                }
+            });
             return;
         }
         Dialogs.pickCustomer(act, "البيعة على مين؟", new Dialogs.OnCustomer() {
             @Override
-            public void onCustomer(Customer customer) {
-                commit(Sale.CREDIT, customer.id, customer.name);
+            public void onCustomer(final Customer customer) {
+                checkStock(new Runnable() {
+                    @Override
+                    public void run() {
+                        commit(Sale.CREDIT, customer.id, customer.name);
+                    }
+                });
             }
         });
+    }
+
+    /** لو الكمية أكبر من المخزون بينبّه الأول؛ البيع بيكمّل لو محمد أكّد. */
+    private void checkStock(final Runnable after) {
+        String problem = null;
+        for (SaleLine l : act.cart.lines()) {
+            int stock = store.stockOf(l.itemId);
+            if (l.qty > stock) {
+                problem = "«" + l.itemName + "» المخزون فيه "
+                        + ArabicText.digits(stock) + " والمطلوب " + ArabicText.digits(l.qty) + ".";
+                break;
+            }
+        }
+        if (problem == null) {
+            after.run();
+            return;
+        }
+        Dialogs.confirm(act, "الكمية أكبر من المخزون",
+                problem + "\nتحب تكمّل البيعة والمخزون ينزل صفر؟", new Dialogs.OnYes() {
+                    @Override
+                    public void onYes() {
+                        after.run();
+                    }
+                });
     }
 
     private void commit(String method, long customerId, String customerName) {

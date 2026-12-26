@@ -1,10 +1,13 @@
 package com.a2.alkanten.data;
 
+import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -26,10 +29,46 @@ public final class OldImport {
     /** أماكن شائعة بيحط فيها المستخدم النسخة. */
     public static File findInDownloads() {
         String base = "/storage/emulated/0/Download/";
-        String[] names = {"canteen_v2.db", "canteen.db", "alkanten-old.db", "canteen-backup.db"};
-        for (String n : names) {
+        for (String n : NAMES) {
             File f = new File(base + n);
             if (f.exists() && f.canRead()) return f;
+        }
+        return null;
+    }
+
+    private static final String[] NAMES = {"canteen_v2.db", "canteen.db", "alkanten-old.db", "canteen-backup.db"};
+
+    /**
+     * يدوّر على نسخة القديم في مجلد التنزيلات: الأول بالمسار العادي،
+     * وبعدين من MediaStore (أندرويد ١١+ بيمنع المسارات المباشرة).
+     */
+    public static Uri findDownloadsUri(Context ctx) {
+        File f = findInDownloads();
+        if (f != null) return Uri.fromFile(f);
+        if (Build.VERSION.SDK_INT < 29) return null;
+        try {
+            Uri collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            String[] proj = {MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME};
+            Cursor c = ctx.getContentResolver().query(collection, proj, null, null,
+                    MediaStore.Downloads.DATE_ADDED + " DESC");
+            if (c == null) return null;
+            try {
+                int idIdx = c.getColumnIndex(MediaStore.Downloads._ID);
+                int nameIdx = c.getColumnIndex(MediaStore.Downloads.DISPLAY_NAME);
+                while (c.moveToNext()) {
+                    String name = c.getString(nameIdx);
+                    if (name == null) continue;
+                    for (String want : NAMES) {
+                        if (want.equalsIgnoreCase(name.trim())) {
+                            return ContentUris.withAppendedId(collection, c.getLong(idIdx));
+                        }
+                    }
+                }
+            } finally {
+                c.close();
+            }
+        } catch (Exception ignored) {
+            // ما فيش صلاحية أو ما فيش ملفات
         }
         return null;
     }
@@ -59,6 +98,9 @@ public final class OldImport {
             Set<String> tables = tables(old);
             if (!tables.contains("items") || !tables.contains("sales")) {
                 return "الملف ده مش نسخة من قاعدة الكانتين القديم.";
+            }
+            if (hasColumn(old, "sales", "method") || tables.contains("closings")) {
+                return "الملف ده نسخة من التطبيق الجديد نفسه. لو عايز ترجّعه استخدم «استعادة نسخة».";
             }
 
             SQLiteDatabase d = store.db();
@@ -265,6 +307,19 @@ public final class OldImport {
             d.insert("purchase_lines", null, v);
         }
         c.close();
+    }
+
+    private static boolean hasColumn(SQLiteDatabase db, String table, String column) {
+        Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null);
+        try {
+            int idx = c.getColumnIndex("name");
+            while (c.moveToNext()) {
+                if (column.equals(c.getString(idx))) return true;
+            }
+        } finally {
+            c.close();
+        }
+        return false;
     }
 
     private static Set<String> tables(SQLiteDatabase db) {

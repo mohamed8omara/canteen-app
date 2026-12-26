@@ -91,7 +91,7 @@ public final class CustomersScreen extends Screen {
         List<Customer> list = store.customers();
         int shown = 0;
         for (Customer cu : list) {
-            if (!query.isEmpty() && !cu.name.contains(query) && !cu.phone.contains(query)) continue;
+            if (!ArabicText.matches(cu.name, query) && !ArabicText.matches(cu.phone, query)) continue;
             shown++;
             listBox.addView(row(cu));
         }

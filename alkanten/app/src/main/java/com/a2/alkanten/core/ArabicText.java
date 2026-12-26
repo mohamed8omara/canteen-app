@@ -43,6 +43,33 @@ public final class ArabicText {
     }
 
     /**
+     * توحيد الحروف اللي بتتكتب بأكتر من شكل (أ/إ/آ → ا، ة → ه، ى → ي)،
+     * والتشكيل بيتشال، والأرقام العربية بتتحول لاتيني — عشان البحث يلاقي.
+     */
+    public static String normalize(String s) {
+        if (s == null) return "";
+        String t = toLatinDigits(s).trim();
+        StringBuilder sb = new StringBuilder(t.length());
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c == '\u0623' || c == '\u0625' || c == '\u0622' || c == '\u0671') c = '\u0627';
+            else if (c == '\u0629') c = '\u0647';
+            else if (c == '\u0649') c = '\u064A';
+            else if (c == '\u0640') continue;
+            else if (c >= '\u064B' && c <= '\u065F') continue;
+            else if (c == '\u0670') continue;
+            sb.append(c);
+        }
+        return sb.toString().toLowerCase();
+    }
+
+    /** بحث متسامح: بيلاقي «اسمع» لو كتبت «أسمع». */
+    public static boolean matches(String text, String query) {
+        if (query == null || query.trim().isEmpty()) return true;
+        return normalize(text).contains(normalize(query));
+    }
+
+    /**
      * Egyptian Arabic counting: 1 واحد، 2 اتنين، 3-10 جمع، 11+ مفرد.
      * Example: plural(3, "صنف", "صنفين", "أصناف", "صنف") -> "أصناف".
      */

@@ -19,6 +19,7 @@ import com.a2.alkanten.core.PurchaseLine;
 import com.a2.alkanten.core.Sale;
 import com.a2.alkanten.core.Supplier;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
@@ -124,6 +125,17 @@ public final class SuppliersScreen extends Screen {
                     12, due > 0 ? R.color.red : R.color.muted, true));
             Ui.weighted(row, mid, 1f);
 
+            LinearLayout editBox = Ui.row(act);
+            editBox.setPadding(Ui.dp(act, 8), 0, Ui.dp(act, 8), 0);
+            editBox.addView(IconView.of(act, IconView.Kind.EDIT, Ui.color(act, R.color.muted), 18));
+            editBox.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    supplierForm(s);
+                }
+            });
+            row.addView(editBox);
+
             TextView pay = Ui.pill(act, "سداد", R.color.white, R.color.green);
             pay.setPadding(Ui.dp(act, 14), Ui.dp(act, 8), Ui.dp(act, 14), Ui.dp(act, 8));
             pay.setOnClickListener(new View.OnClickListener() {
@@ -149,32 +161,34 @@ public final class SuppliersScreen extends Screen {
     private void supplierForm(final Supplier existing) {
         final EditText name = Dialogs.textField(act, "اسم المورد", existing == null ? "" : existing.name);
         final EditText phone = Dialogs.textField(act, "رقم الموبايل", existing == null ? "" : existing.phone);
-        Dialogs.form(act, existing == null ? "مورد جديد" : "تعديل المورد",
-                new View[]{name, phone}, "حفظ", new Dialogs.OnYes() {
+        Dialogs.formValid(act, existing == null ? "مورد جديد" : "تعديل المورد",
+                new View[]{name, phone}, "حفظ", new Dialogs.Submit() {
                     @Override
-                    public void onYes() {
+                    public boolean onSubmit() {
                         String n = name.getText().toString().trim();
                         if (n.isEmpty()) {
                             act.toast("اكتب اسم المورد");
-                            return;
+                            return false;
                         }
                         Supplier s = new Supplier(existing == null ? 0 : existing.id, n,
                                 phone.getText().toString().trim(), existing == null ? "" : existing.note);
                         store.saveSupplier(s);
                         act.render();
+                        return true;
                     }
                 });
     }
 
     private void paySupplier(final Supplier s) {
-        final EditText amount = Dialogs.number(act, "المبلغ", "");
-        Dialogs.form(act, "سداد للمورد " + s.name, new View[]{amount}, "سداد", new Dialogs.OnYes() {
+        final long due = store.supplierDue(s.id);
+        final EditText amount = Dialogs.number(act, "المبلغ", due > 0 ? Money.format(due) : "");
+        Dialogs.formValid(act, "سداد للمورد " + s.name, new View[]{amount}, "سداد", new Dialogs.Submit() {
             @Override
-            public void onYes() {
+            public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());
                 if (value == null || value <= 0) {
                     act.toast("اكتب مبلغ صحيح");
-                    return;
+                    return false;
                 }
                 Dialogs.method(act, "السداد خرج إزاي؟", new Dialogs.OnMethod() {
                     @Override
@@ -184,6 +198,7 @@ public final class SuppliersScreen extends Screen {
                         act.render();
                     }
                 });
+                return true;
             }
         });
     }
@@ -313,26 +328,7 @@ public final class SuppliersScreen extends Screen {
         photoRow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                act.addPhotoFromCamera(new MainActivity.PhotoResult() {
-                    @Override
-                    public void onPhoto(String path) {
-                        if (path != null) act.purchasePhotoDraft.add(path);
-                        refresh();
-                    }
-                });
-            }
-        });
-        photoRow.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                act.addPhotoFromGallery(new MainActivity.PhotoResult() {
-                    @Override
-                    public void onPhoto(String path) {
-                        if (path != null) act.purchasePhotoDraft.add(path);
-                        refresh();
-                    }
-                });
-                return true;
+                photoMenu();
             }
         });
         box.addView(photoRow);
@@ -369,6 +365,13 @@ public final class SuppliersScreen extends Screen {
                         10.5f, p.remaining() > 0 ? R.color.red : R.color.green, true));
                 row.addView(amounts);
                 card.addView(row);
+                final List<String> shots = p.images;
+                card.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        Dialogs.photos(act, "صور الفاتورة", shots);
+                    }
+                });
                 box.addView(card);
             }
         }
@@ -447,25 +450,38 @@ public final class SuppliersScreen extends Screen {
             @Override
             public void onItem(final Item item) {
                 final EditText qty = Dialogs.number(act, "الكمية", "1");
-                final EditText cost = Dialogs.number(act, "سعر الشراء للقطعة", Money.format(item.cost));
-                final EditText margin = Dialogs.number(act, "الربح للقطعة", Money.format(item.margin));
-                Dialogs.form(act, item.name, new View[]{qty, cost, margin}, "إضافة", new Dialogs.OnYes() {
-                    @Override
-                    public void onYes() {
-                        int q = (int) number(qty.getText().toString(), 0);
-                        long c = Money.parse(cost.getText().toString()) == null
-                                ? 0 : Money.parse(cost.getText().toString());
-                        long m = Money.parse(margin.getText().toString()) == null
-                                ? 0 : Money.parse(margin.getText().toString());
-                        if (q <= 0) {
-                            act.toast("الكمية لازم تكون أكبر من صفر");
-                            return;
-                        }
-                        act.purchaseDraft.add(new PurchaseLine(item.id, item.name, q, c, m,
-                                Item.priceFor(c, m)));
-                        refresh();
-                    }
-                });
+                final EditText cost = Dialogs.number(act, "سعر الشراء للقطعة",
+                        item.cost == 0 ? "" : Money.format(item.cost));
+                final EditText margin = Dialogs.number(act, "الربح للقطعة",
+                        item.margin == 0 ? "" : Money.format(item.margin));
+                Dialogs.formValid(act, item.name, new View[]{qty, cost, margin}, "إضافة",
+                        new Dialogs.Submit() {
+                            @Override
+                            public boolean onSubmit() {
+                                String qt = ArabicText.toLatinDigits(qty.getText().toString()).trim();
+                                int q;
+                                try {
+                                    q = Integer.parseInt(qt);
+                                } catch (Exception e) {
+                                    act.toast("الكمية لازم تكون عدد صحيح");
+                                    return false;
+                                }
+                                if (q <= 0) {
+                                    act.toast("الكمية لازم تكون أكبر من صفر");
+                                    return false;
+                                }
+                                Long c = Money.parse(cost.getText().toString());
+                                Long m = Money.parse(margin.getText().toString());
+                                if (c == null || m == null) {
+                                    act.toast("سعر الشراء والربح بالأرقام");
+                                    return false;
+                                }
+                                act.purchaseDraft.add(new PurchaseLine(item.id, item.name, q, c, m,
+                                        Item.priceFor(c, m)));
+                                refresh();
+                                return true;
+                            }
+                        });
             }
         });
     }
@@ -473,11 +489,19 @@ public final class SuppliersScreen extends Screen {
     private void editPaid(final long total) {
         final long paid = act.purchasePaid < 0 ? total : act.purchasePaid;
         final EditText amount = Dialogs.number(act, "المدفوع من الفاتورة", Money.format(paid));
-        Dialogs.form(act, "المدفوع", new View[]{amount}, "حفظ", new Dialogs.OnYes() {
+        Dialogs.formValid(act, "المدفوع", new View[]{amount}, "حفظ", new Dialogs.Submit() {
             @Override
-            public void onYes() {
+            public boolean onSubmit() {
                 Long v = Money.parse(amount.getText().toString());
-                act.purchasePaid = v == null ? 0 : v;
+                if (v == null) {
+                    act.toast("اكتب مبلغ صحيح (صفر لو مدفعتش حاجة)");
+                    return false;
+                }
+                if (v > total) {
+                    act.toast("المدفوع أكبر من إجمالي الفاتورة");
+                    return false;
+                }
+                act.purchasePaid = v;
                 Dialogs.method(act, "المدفوع خرج إزاي؟", new Dialogs.OnMethod() {
                     @Override
                     public void onMethod(String method) {
@@ -485,6 +509,7 @@ public final class SuppliersScreen extends Screen {
                         refresh();
                     }
                 });
+                return true;
             }
         });
     }
@@ -518,6 +543,43 @@ public final class SuppliersScreen extends Screen {
         act.purchaseDate = 0;
         act.toast("اتحفظت الفاتورة " + Money.withCurrency(total));
         refresh();
+    }
+
+    /** صور الفاتورة: تصوير، من المعرض، أو عرض اللي اتضاف. */
+    private void photoMenu() {
+        final List<String> drafts = act.purchasePhotoDraft;
+        String[] items = drafts.isEmpty()
+                ? new String[]{"تصوير الفاتورة", "من المعرض"}
+                : new String[]{"تصوير الفاتورة", "من المعرض",
+                "عرض الصور (" + ArabicText.digits(drafts.size()) + ")"};
+        new android.app.AlertDialog.Builder(act)
+                .setTitle("صور الفاتورة")
+                .setItems(items, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        if (which == 0) {
+                            act.addPhotoFromCamera(new MainActivity.PhotoResult() {
+                                @Override
+                                public void onPhoto(String path) {
+                                    if (path != null) act.purchasePhotoDraft.add(path);
+                                    refresh();
+                                }
+                            });
+                        } else if (which == 1) {
+                            act.addPhotoFromGallery(new MainActivity.PhotoResult() {
+                                @Override
+                                public void onPhoto(String path) {
+                                    if (path != null) act.purchasePhotoDraft.add(path);
+                                    refresh();
+                                }
+                            });
+                        } else {
+                            Dialogs.photos(act, "صور الفاتورة", new ArrayList<String>(drafts));
+                        }
+                    }
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
     }
 
     private long number(String text, long def) {

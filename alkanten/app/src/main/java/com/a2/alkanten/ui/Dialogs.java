@@ -1,6 +1,8 @@
 package com.a2.alkanten.ui;
 
 import android.app.AlertDialog;
+import android.graphics.Bitmap;
+import android.widget.ImageView;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.text.InputType;
@@ -18,6 +20,7 @@ import com.a2.alkanten.core.Item;
 import com.a2.alkanten.core.Money;
 import com.a2.alkanten.core.Sale;
 import com.a2.alkanten.core.Supplier;
+import com.a2.alkanten.data.Photos;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +50,11 @@ public final class Dialogs {
 
     public interface OnText {
         void onText(String text);
+    }
+
+    /** حفظ بفحص: لو رجّع false الحوار بيفضل مفتوح والبيانات مش بتضيع. */
+    public interface Submit {
+        boolean onSubmit();
     }
 
     private Dialogs() {}
@@ -87,10 +95,20 @@ public final class Dialogs {
                 .show();
     }
 
-    public static void pickCustomer(MainActivity act, String title, final OnCustomer cb) {
+    public static void pickCustomer(final MainActivity act, String title, final OnCustomer cb) {
         final List<Customer> list = act.store.customers();
         if (list.isEmpty()) {
-            alert(act, "مفيش عملاء", "ضيف عميل الأول من شاشة العملاء.");
+            new AlertDialog.Builder(act)
+                    .setTitle("مفيش عملاء لسه")
+                    .setMessage("ضيف عميل جديد دلوقتي وبعدها نكمّل البيعة.")
+                    .setPositiveButton("إضافة عميل", new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface d, int w) {
+                            CustomerForm.show(act, null);
+                        }
+                    })
+                    .setNegativeButton("إلغاء", null)
+                    .show();
             return;
         }
         String[] labels = new String[list.size()];
@@ -208,6 +226,75 @@ public final class Dialogs {
         TextView v = Ui.t(c, text, 12, R.color.muted, true);
         v.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 2));
         return v;
+    }
+
+    /**
+     * حوار حفظ بفحص: الزر مش بيقفل الحوار غير لما onSubmit ترجّع true.
+     * كل النماذج اللي فيها أرقام أو أسماء إجبارية بتستخدم دي.
+     */
+    public static AlertDialog formValid(Context c, String title, View[] fields, String positive,
+                                        final Submit submit) {
+        LinearLayout box = Ui.col(c);
+        box.setPadding(Ui.dp(c, 18), Ui.dp(c, 10), Ui.dp(c, 18), Ui.dp(c, 4));
+        for (View v : fields) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            p.bottomMargin = Ui.dp(c, 8);
+            box.addView(v, p);
+        }
+        ScrollView scroll = new ScrollView(c);
+        scroll.addView(box);
+        final AlertDialog dialog = new AlertDialog.Builder(c)
+                .setTitle(title)
+                .setView(scroll)
+                .setNegativeButton("إلغاء", null)
+                .setPositiveButton(positive, null)
+                .create();
+        dialog.setOnShowListener(new DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(DialogInterface d) {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        if (submit.onSubmit()) dialog.dismiss();
+                    }
+                });
+            }
+        });
+        dialog.show();
+        return dialog;
+    }
+
+    /** يعرض صور الحركة (فاتورة شراء أو بون) بالحجم الكامل. */
+    public static void photos(Context c, String title, List<String> paths) {
+        if (paths == null || paths.isEmpty()) {
+            alert(c, title, "مفيش صور متسجلة على الحركة دي.");
+            return;
+        }
+        LinearLayout box = Ui.col(c);
+        box.setPadding(Ui.dp(c, 10), Ui.dp(c, 8), Ui.dp(c, 10), Ui.dp(c, 8));
+        for (String path : paths) {
+            Bitmap bmp = Photos.load(path, 1400);
+            if (bmp == null) {
+                TextView miss = Ui.t(c, "الصورة مش موجودة على الجهاز", 12, R.color.red, false);
+                miss.setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 6));
+                box.addView(miss);
+                continue;
+            }
+            ImageView iv = new ImageView(c);
+            iv.setAdjustViewBounds(true);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            iv.setImageBitmap(bmp);
+            iv.setPadding(0, 0, 0, Ui.dp(c, 10));
+            box.addView(iv);
+        }
+        ScrollView scroll = new ScrollView(c);
+        scroll.addView(box);
+        new AlertDialog.Builder(c)
+                .setTitle(title)
+                .setView(scroll)
+                .setPositiveButton("تم", null)
+                .show();
     }
 
     public static List<String> names(List<?> list) {

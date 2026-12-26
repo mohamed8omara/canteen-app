@@ -81,13 +81,24 @@ public final class ItemsScreen extends Screen {
         List<Item> items = store.items();
         int shown = 0;
         for (Item it : items) {
-            if (!query.isEmpty() && !it.name.contains(query)) continue;
+            if (!ArabicText.matches(it.name, query)) continue;
             shown++;
             listBox.addView(row(it));
         }
         if (shown == 0) {
             listBox.addView(Ui.empty(act, items.isEmpty()
-                    ? "مفيش أصناف لسه. اضغط + وضيف أول صنف." : "مفيش صنف بالاسم ده."));
+                    ? "مفيش أصناف لسه. ضيف أول صنف عشان تبدأ تبيع." : "مفيش صنف بالاسم ده."));
+            if (items.isEmpty()) {
+                LinearLayout add = Ui.iconButton(act, IconView.Kind.PLUS, "إضافة صنف", R.color.primary);
+                add.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        ItemForm.show(act, null);
+                    }
+                });
+                Ui.margin(add, 0, 0, 0, 10);
+                listBox.addView(add);
+            }
         }
     }
 

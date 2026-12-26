@@ -100,11 +100,13 @@ public final class CustomerScreen extends Screen {
         long end = Cycle.endOfCycle(now, startDay, null);
         long owed = store.customerOwedBetween(customerId, start, end);
         long paid = store.customerPaidBetween(customerId, start, end);
+        long bought = store.customerSalesBetween(customerId, start, end);
         LinearLayout cycle = Ui.card(act);
         cycle.addView(Ui.t(act, "دورة التقريشة", 12, R.color.muted, true));
         cycle.addView(Ui.t(act, "من " + ArabicDate.shortDate(start, null) + " لـ "
                 + ArabicDate.shortDate(end, null), 13, R.color.ink, true));
-        cycle.addView(Ui.t(act, "مشتريات الدورة " + Money.withCurrency(owed)
+        cycle.addView(Ui.t(act, "مشتريات الدورة " + Money.withCurrency(bought)
+                + " · منها آجل " + Money.withCurrency(owed)
                 + " · دفع " + Money.withCurrency(paid), 11.5f, R.color.faint, false));
         body.addView(cycle);
 
@@ -112,7 +114,10 @@ public final class CustomerScreen extends Screen {
         body.addView(Ui.section(act, "الحركات"));
         List<Row> rows = new ArrayList<>();
         for (Sale s : store.salesOf(customerId)) {
-            rows.add(new Row(s.at, "بيعة " + ArabicText.digits(s.units()) + " قطعة", s.total, true));
+            boolean onCredit = s.isCredit();
+            String label = "بيعة " + ArabicText.digits(s.units()) + " قطعة"
+                    + (onCredit ? "" : (Sale.WALLET.equals(s.method) ? " (محفظة)" : " (كاش)"));
+            rows.add(new Row(s.at, label, s.total, onCredit));
         }
         for (Payment p : store.paymentsOf(customerId)) {
             rows.add(new Row(p.at, "دفعة " + (p.note.isEmpty() ? "" : p.note), p.amount, false));
@@ -134,8 +139,9 @@ public final class CustomerScreen extends Screen {
                 right.addView(Ui.t(act, ArabicDate.shortDate(r.at, null) + " · " + ArabicDate.time(r.at, null),
                         10.5f, R.color.faint, false));
                 Ui.weighted(line, right, 1f);
-                line.addView(Ui.t(act, (r.sale ? "+" : "-") + Money.format(r.amount), 14,
-                        r.sale ? R.color.red : R.color.green, true));
+                String sign = r.sale ? "+" : "-";
+                int tone = r.sale ? R.color.red : R.color.green;
+                line.addView(Ui.t(act, sign + Money.format(r.amount), 14, tone, true));
                 card.addView(line);
                 body.addView(card);
             }
@@ -144,14 +150,16 @@ public final class CustomerScreen extends Screen {
     }
 
     private void collect(final Customer cu) {
-        final android.widget.EditText amount = Dialogs.number(act, "المبلغ المدفوع", "");
-        Dialogs.form(act, "تحصيل من " + cu.name, new View[]{amount}, "تحصيل", new Dialogs.OnYes() {
+        final long balance = store.customerBalance(cu.id);
+        final android.widget.EditText amount = Dialogs.number(act, "المبلغ المدفوع",
+                balance > 0 ? Money.format(balance) : "");
+        Dialogs.formValid(act, "تحصيل من " + cu.name, new View[]{amount}, "تحصيل", new Dialogs.Submit() {
             @Override
-            public void onYes() {
+            public boolean onSubmit() {
                 final Long value = Money.parse(amount.getText().toString());
                 if (value == null || value <= 0) {
                     act.toast("اكتب مبلغ صحيح");
-                    return;
+                    return false;
                 }
                 Dialogs.method(act, "الدفعة جت إزاي؟", new Dialogs.OnMethod() {
                     @Override
@@ -161,6 +169,7 @@ public final class CustomerScreen extends Screen {
                         act.render();
                     }
                 });
+                return true;
             }
         });
     }

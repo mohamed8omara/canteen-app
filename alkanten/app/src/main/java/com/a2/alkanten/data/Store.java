@@ -214,6 +214,10 @@ public final class Store {
         db().delete("items", "id=?", new String[]{String.valueOf(id)});
     }
 
+    public int stockOf(long itemId) {
+        return (int) scalar("SELECT COALESCE(stock,0) FROM items WHERE id=?", String.valueOf(itemId));
+    }
+
     public List<Item> lowStock(int threshold) {
         return itemsWhere("WHERE active=1 AND stock<=? ORDER BY stock ASC, name",
                 new String[]{String.valueOf(threshold)});
@@ -270,8 +274,9 @@ public final class Store {
         db().update("customers", v, "id=?", new String[]{String.valueOf(id)});
     }
 
+    /** اللي على العميل = البيعة الآجلة بس. الكاش والمحفظة مدفوعين وقتها. */
     public long customerOwed(long customerId) {
-        return scalar("SELECT COALESCE(SUM(total),0) FROM sales WHERE customer_id=?",
+        return scalar("SELECT COALESCE(SUM(total),0) FROM sales WHERE customer_id=? AND method='credit'",
                 String.valueOf(customerId));
     }
 
@@ -286,13 +291,28 @@ public final class Store {
     }
 
     public long totalOwed() {
-        return scalar("SELECT COALESCE(SUM(total),0) FROM sales WHERE customer_id<>0", new String[0])
+        return scalar("SELECT COALESCE(SUM(total),0) FROM sales WHERE customer_id<>0 AND method='credit'",
+                new String[0])
                 - scalar("SELECT COALESCE(SUM(amount),0) FROM payments", new String[0]);
     }
 
     public long customerOwedBetween(long customerId, long from, long to) {
+        return scalar("SELECT COALESCE(SUM(total),0) FROM sales WHERE customer_id=? AND method='credit' " +
+                        "AND at>=? AND at<=?",
+                String.valueOf(customerId), String.valueOf(from), String.valueOf(to));
+    }
+
+    /** مبيعات العميل في الفترة (آجل + كاش + محفظة) — للعرض مش للرصيد. */
+    public long customerSalesBetween(long customerId, long from, long to) {
         return scalar("SELECT COALESCE(SUM(total),0) FROM sales WHERE customer_id=? AND at>=? AND at<=?",
                 String.valueOf(customerId), String.valueOf(from), String.valueOf(to));
+    }
+
+    /** هل فيه أي بيانات متسجلة؟ (قبل الاستيراد أو الاستعادة) */
+    public boolean hasData() {
+        return scalar("SELECT COUNT(*) FROM sales", new String[0]) > 0
+                || scalar("SELECT COUNT(*) FROM items", new String[0]) > 0
+                || scalar("SELECT COUNT(*) FROM purchases", new String[0]) > 0;
     }
 
     public long customerPaidBetween(long customerId, long from, long to) {
